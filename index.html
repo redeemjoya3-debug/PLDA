@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLDA - Philippine Legal Drafting Assistant</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f2f4f7;
+  margin: 0;
+  padding: 20px;
+  color: #202b3c;
+}
+header {
+  background: #142b4a;
+  color: white;
+  padding: 22px;
+  border-radius: 10px;
+}
+h1 { margin: 0; }
+main {
+  background: white;
+  padding: 20px;
+  margin-top: 20px;
+  border-radius: 10px;
+}
+label { font-weight: bold; display: block; margin-top: 15px; }
+input, textarea, select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin-top: 7px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+textarea { min-height: 110px; }
+button {
+  background: #142b4a;
+  color: white;
+  border: 0;
+  padding: 13px 20px;
+  margin-top: 18px;
+  border-radius: 6px;
+  width: 100%;
+}
+footer { margin-top: 20px; color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>PLDA</h1>
+<p>Philippine Legal Drafting Assistant</p>
+</header>
+
+<main>
+<h2>Case Workspace</h2>
+
+<label>Case Title</label>
+<input id="caseTitle" placeholder="Enter case title">
+
+<label>Nature of Case</label>
+<select id="caseType">
+<option>Administrative</option>
+<option>Civil</option>
+<option>Criminal</option>
+<option>Special Proceedings</option>
+<option>Indigenous Peoples Rights</option>
+<option>Environmental</option>
+<option>Other</option>
+</select>
+
+<label>Statement of Facts</label>
+<textarea id="facts" placeholder="Enter facts and circumstances..."></textarea>
+
+<label>Legal Basis</label>
+<textarea id="law" placeholder="Enter applicable laws and jurisprudence..."></textarea>
+
+<label>Legal Arguments / Issues</label>
+<textarea id="arguments" placeholder="Enter legal issues and arguments..."></textarea>
+
+<button onclick="saveCase()">Save Case Locally</button>
+
+<p id="status"></p>
+</main>
+
+<footer>
+PLDA | Philippine Legal Drafting Assistant
+<br>Initial development version
+</footer>
+
+<script>
+function saveCase() {
+  const data = {
+    title: document.getElementById("caseTitle").value,
+    type: document.getElementById("caseType").value,
+    facts: document.getElementById("facts").value,
+    law: document.getElementById("law").value,
+    arguments: document.getElementById("arguments").value
+  };
+
+  if (!data.title.trim()) {
+    alert("Please enter a case title.");
+    return;
+  }
+
+  let cases = JSON.parse(localStorage.getItem("plda_cases") || "[]");
+  cases.push(data);
+  localStorage.setItem("plda_cases", JSON.stringify(cases));
+
+  document.getElementById("status").innerText =
+    "Case saved successfully on this device!";
+}
+</script>
+
+</body>
+</html>
