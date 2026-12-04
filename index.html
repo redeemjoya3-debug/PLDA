@@ -101,6 +101,7 @@ footer { margin-top: 20px; color: #666; font-size: 12px; }
 <textarea id="arguments" placeholder="Enter legal issues and arguments..."></textarea>
 
 <button onclick="saveCase()">Save Case</button>
+<button onclick="generateWord()">Generate Word Document</button>
 <button class="secondary" onclick="newCase()">New Case</button>
 
 <p id="status"></p>
@@ -164,6 +165,75 @@ function saveCase() {
     document.getElementById("caseId").value = data.id;
     document.getElementById("status").textContent =
       "Case saved successfully on this device!";
+    
+async function generateWord() {
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
+
+  const title = document.getElementById("caseTitle").value.trim();
+  const type = document.getElementById("caseType").value;
+  const facts = document.getElementById("facts").value;
+  const law = document.getElementById("law").value;
+  const argumentsText = document.getElementById("arguments").value;
+
+  if (!title) {
+    alert("Please enter a case title first.");
+    return;
+  }
+
+  function section(heading, content) {
+    return [
+      new Paragraph({
+        text: heading,
+        heading: HeadingLevel.HEADING_1,
+        spacing: { before: 300, after: 120 }
+      }),
+      ...((content || "Not provided").split("\n").map(line =>
+        new Paragraph({ children: [new TextRun(line)] })
+      ))
+    ];
+  }
+
+  const doc = new Document({
+    sections: [{
+      properties: {},
+      children: [
+        new Paragraph({
+          text: "PHILIPPINE LEGAL DRAFTING ASSISTANT",
+          heading: HeadingLevel.TITLE
+        }),
+        new Paragraph({ children: [
+          new TextRun({ text: "CASE TITLE: ", bold: true }),
+          new TextRun(title)
+        ]}),
+        new Paragraph({ children: [
+          new TextRun({ text: "NATURE OF CASE: ", bold: true }),
+          new TextRun(type)
+        ]}),
+        ...section("STATEMENT OF FACTS", facts),
+        ...section("LEGAL BASIS", law),
+        ...section("LEGAL ARGUMENTS / ISSUES", argumentsText),
+        new Paragraph({
+          children: [new TextRun({
+            text: "Prepared using PLDA",
+            italics: true
+          })],
+          spacing: { before: 400 }
+        })
+      ]
+    }]
+  });
+
+  const blob = await Packer.toBlob(doc);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "PLDA-" + title.replace(/[^a-z0-9]/gi, "_") + ".docx";
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+    
     renderCases();
   } catch (error) {
     alert("Unable to save. Your browser storage may be full.");
@@ -245,7 +315,8 @@ function renderCases() {
 }
 
 renderCases();
-</script>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script>
 
 </body>
                                             </html>
