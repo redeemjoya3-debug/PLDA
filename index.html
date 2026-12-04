@@ -7,9 +7,7 @@
 <title>PLDA - Philippine Legal Drafting Assistant</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   font-family: Arial, sans-serif;
@@ -50,9 +48,7 @@ input, textarea, select {
   font: inherit;
 }
 
-textarea {
-  min-height: 100px;
-}
+textarea { min-height: 100px; }
 
 button {
   background: #142b4a;
@@ -64,13 +60,8 @@ button {
   cursor: pointer;
 }
 
-button.secondary {
-  background: #53657b;
-}
-
-button.danger {
-  background: #a52b35;
-}
+button.secondary { background: #53657b; }
+button.danger { background: #a52b35; }
 
 .case-item {
   border: 1px solid #ddd;
@@ -84,9 +75,7 @@ button.danger {
   margin-bottom: 5px;
 }
 
-small {
-  color: #666;
-}
+small { color: #666; }
 
 #status {
   color: #176b39;
@@ -113,6 +102,9 @@ footer {
 
 <input type="hidden" id="caseId">
 
+<label>Case Number</label>
+<input id="caseNumber" readonly>
+
 <label>Case Title</label>
 <input id="caseTitle" placeholder="Enter case title">
 
@@ -136,9 +128,9 @@ footer {
 <label>Legal Arguments / Issues</label>
 <textarea id="arguments" placeholder="Enter legal issues and arguments..."></textarea>
 
-<button onclick="saveCase()">Save Case</button>
-<button onclick="newCase()" class="secondary">New Case</button>
-<button onclick="generateWord()">Generate Word Document</button>
+<button type="button" id="saveButton">Save Case</button>
+<button type="button" id="newCaseButton" class="secondary">+ NEW CASE</button>
+<button type="button" id="wordButton">Generate Word Document</button>
 
 <p id="status"></p>
 </main>
@@ -151,14 +143,14 @@ footer {
 
 <footer>
 PLDA | Philippine Legal Drafting Assistant
-<br>Version 3.0 - Word Export Edition
+<br>Version 4.0 - Case Management and Word Export
 </footer>
 
-<!-- WORD DOCUMENT LIBRARY -->
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 
-<!-- PLDA APPLICATION FUNCTIONS -->
 <script>
+
+// STORAGE
 
 function getCases() {
   try {
@@ -172,6 +164,37 @@ function saveAllCases(cases) {
   localStorage.setItem("plda_cases", JSON.stringify(cases));
 }
 
+function nextCaseNumber() {
+  const cases = getCases();
+  let highest = 0;
+
+  cases.forEach(item => {
+    const match = String(item.caseNumber || "").match(/PLDA-(\d+)/);
+    if (match) highest = Math.max(highest, Number(match[1]));
+  });
+
+  return "PLDA-" + String(highest + 1).padStart(3, "0");
+}
+
+// NEW CASE
+
+function newCase() {
+  document.getElementById("caseId").value = "";
+  document.getElementById("caseNumber").value = nextCaseNumber();
+  document.getElementById("caseTitle").value = "";
+  document.getElementById("caseType").selectedIndex = 0;
+  document.getElementById("facts").value = "";
+  document.getElementById("law").value = "";
+  document.getElementById("arguments").value = "";
+
+  document.getElementById("status").textContent =
+    "New case workspace ready. Enter your case details.";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// SAVE CASE
+
 function saveCase() {
   const title = document.getElementById("caseTitle").value.trim();
 
@@ -183,8 +206,13 @@ function saveCase() {
   const cases = getCases();
   const id = document.getElementById("caseId").value;
 
+  const existing = cases.find(item => item.id === id);
+
   const data = {
     id: id || String(Date.now()),
+    caseNumber: existing
+      ? (existing.caseNumber || document.getElementById("caseNumber").value)
+      : (document.getElementById("caseNumber").value || nextCaseNumber()),
     title: title,
     type: document.getElementById("caseType").value,
     facts: document.getElementById("facts").value,
@@ -203,10 +231,11 @@ function saveCase() {
 
   try {
     saveAllCases(cases);
-
     document.getElementById("caseId").value = data.id;
+    document.getElementById("caseNumber").value = data.caseNumber;
+
     document.getElementById("status").textContent =
-      "Case saved successfully on this device!";
+      data.caseNumber + " saved successfully on this device!";
 
     renderCases();
 
@@ -215,17 +244,19 @@ function saveCase() {
   }
 }
 
+// OPEN CASE
+
 function openCase(id) {
   const data = getCases().find(item => item.id === id);
-
   if (!data) return;
 
   document.getElementById("caseId").value = data.id;
-  document.getElementById("caseTitle").value = data.title;
-  document.getElementById("caseType").value = data.type;
-  document.getElementById("facts").value = data.facts;
-  document.getElementById("law").value = data.law;
-  document.getElementById("arguments").value = data.arguments;
+  document.getElementById("caseNumber").value = data.caseNumber || "";
+  document.getElementById("caseTitle").value = data.title || "";
+  document.getElementById("caseType").value = data.type || "Other";
+  document.getElementById("facts").value = data.facts || "";
+  document.getElementById("law").value = data.law || "";
+  document.getElementById("arguments").value = data.arguments || "";
 
   document.getElementById("status").textContent =
     "Case opened. You may now edit it.";
@@ -233,13 +264,12 @@ function openCase(id) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// DELETE CASE
+
 function deleteCase(id) {
-  if (!confirm("Are you sure you want to delete this case?")) {
-    return;
-  }
+  if (!confirm("Are you sure you want to delete this case?")) return;
 
   const cases = getCases().filter(item => item.id !== id);
-
   saveAllCases(cases);
 
   if (document.getElementById("caseId").value === id) {
@@ -247,22 +277,10 @@ function deleteCase(id) {
   }
 
   renderCases();
-
-  document.getElementById("status").textContent =
-    "Case deleted.";
+  document.getElementById("status").textContent = "Case deleted.";
 }
 
-function newCase() {
-  document.getElementById("caseId").value = "";
-  document.getElementById("caseTitle").value = "";
-  document.getElementById("caseType").selectedIndex = 0;
-  document.getElementById("facts").value = "";
-  document.getElementById("law").value = "";
-  document.getElementById("arguments").value = "";
-
-  document.getElementById("status").textContent =
-    "New case workspace.";
-}
+// DISPLAY SAVED CASES
 
 function renderCases() {
   const list = document.getElementById("caseList");
@@ -280,12 +298,12 @@ function renderCases() {
     card.className = "case-item";
 
     const title = document.createElement("strong");
-    title.textContent = item.title || "Untitled Case";
+    title.textContent = (item.caseNumber ? item.caseNumber + " - " : "") +
+      (item.title || "Untitled Case");
 
     const type = document.createElement("small");
-    type.textContent =
-      (item.type || "Other") + " | Updated: " +
-      (item.updated || "Unknown");
+    type.textContent = (item.type || "Other") +
+      " | Updated: " + (item.updated || "Unknown");
 
     const open = document.createElement("button");
     open.textContent = "Open / Edit";
@@ -296,14 +314,7 @@ function renderCases() {
     remove.className = "danger";
     remove.onclick = () => deleteCase(item.id);
 
-    card.append(
-      title,
-      type,
-      document.createElement("br"),
-      open,
-      remove
-    );
-
+    card.append(title, type, document.createElement("br"), open, remove);
     list.appendChild(card);
   });
 }
@@ -311,34 +322,21 @@ function renderCases() {
 // WORD DOCUMENT GENERATOR
 
 async function generateWord() {
-
   if (!window.docx) {
     alert("Word library not loaded. Please check your internet connection and refresh.");
     return;
   }
 
   const {
-    Document,
-    Packer,
-    Paragraph,
-    TextRun,
-    HeadingLevel
+    Document, Packer, Paragraph, TextRun, HeadingLevel
   } = window.docx;
 
-  const title =
-    document.getElementById("caseTitle").value.trim();
-
-  const type =
-    document.getElementById("caseType").value;
-
-  const facts =
-    document.getElementById("facts").value;
-
-  const law =
-    document.getElementById("law").value;
-
-  const argumentsText =
-    document.getElementById("arguments").value;
+  const title = document.getElementById("caseTitle").value.trim();
+  const caseNumber = document.getElementById("caseNumber").value;
+  const type = document.getElementById("caseType").value;
+  const facts = document.getElementById("facts").value;
+  const law = document.getElementById("law").value;
+  const argumentsText = document.getElementById("arguments").value;
 
   if (!title) {
     alert("Please enter a case title first.");
@@ -346,133 +344,99 @@ async function generateWord() {
   }
 
   function makeSection(heading, content) {
-
     const paragraphs = [
       new Paragraph({
         text: heading,
         heading: HeadingLevel.HEADING_1,
-        spacing: {
-          before: 300,
-          after: 120
-        }
+        spacing: { before: 300, after: 120 }
       })
     ];
 
-    const lines = (content || "Not provided").split("\n");
-
-    lines.forEach(line => {
-      paragraphs.push(
-        new Paragraph({
-          children: [
-            new TextRun(line)
-          ],
-          spacing: {
-            after: 120
-          }
-        })
-      );
+    (content || "Not provided").split("\n").forEach(line => {
+      paragraphs.push(new Paragraph({
+        children: [new TextRun(line)],
+        spacing: { after: 120 }
+      }));
     });
 
     return paragraphs;
   }
 
   const doc = new Document({
-
     sections: [{
       properties: {},
-
       children: [
-
         new Paragraph({
           text: "PHILIPPINE LEGAL DRAFTING ASSISTANT",
           heading: HeadingLevel.TITLE,
           alignment: "center"
         }),
-
         new Paragraph({
           children: [
-            new TextRun({
-              text: "CASE TITLE: ",
-              bold: true
-            }),
+            new TextRun({ text: "CASE NUMBER: ", bold: true }),
+            new TextRun(caseNumber)
+          ]
+        }),
+        new Paragraph({
+          children: [
+            new TextRun({ text: "CASE TITLE: ", bold: true }),
             new TextRun(title)
           ]
         }),
-
         new Paragraph({
           children: [
-            new TextRun({
-              text: "NATURE OF CASE: ",
-              bold: true
-            }),
+            new TextRun({ text: "NATURE OF CASE: ", bold: true }),
             new TextRun(type)
           ]
         }),
-
         ...makeSection("STATEMENT OF FACTS", facts),
-
         ...makeSection("LEGAL BASIS", law),
-
-        ...makeSection(
-          "LEGAL ARGUMENTS / ISSUES",
-          argumentsText
-        ),
-
+        ...makeSection("LEGAL ARGUMENTS / ISSUES", argumentsText),
         new Paragraph({
-          children: [
-            new TextRun({
-              text: "Prepared using PLDA",
-              italics: true
-            })
-          ],
-          spacing: {
-            before: 400
-          }
+          children: [new TextRun({
+            text: "Prepared using PLDA",
+            italics: true
+          })],
+          spacing: { before: 400 }
         })
-
       ]
     }]
-
   });
 
   try {
-
     const blob = await Packer.toBlob(doc);
-
     const url = URL.createObjectURL(blob);
-
     const link = document.createElement("a");
 
     link.href = url;
-
-    link.download =
-      "PLDA-" +
-      title.replace(/[^a-z0-9]/gi, "_") +
-      ".docx";
+    link.download = "PLDA-" +
+      title.replace(/[^a-z0-9]/gi, "_") + ".docx";
 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 2000);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
 
     document.getElementById("status").textContent =
       "Word document generated successfully!";
 
   } catch (error) {
-
     console.error(error);
-
     alert("Unable to generate Word document. Please try again.");
-
   }
 }
 
-// INITIALIZE PLDA
+// BUTTON CONNECTIONS
+
+document.getElementById("newCaseButton").addEventListener("click", newCase);
+document.getElementById("saveButton").addEventListener("click", saveCase);
+document.getElementById("wordButton").addEventListener("click", generateWord);
+
+// INITIALIZE
 
 renderCases();
+newCase();
 
 </script>
 
