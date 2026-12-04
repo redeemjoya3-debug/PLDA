@@ -25,6 +25,13 @@ header {
 }
 
 h1 { margin: 0; }
+h2 { color: #142b4a; }
+h3 {
+  color: #294767;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 8px;
+  margin-top: 25px;
+}
 
 main, .panel {
   background: white;
@@ -46,6 +53,7 @@ input, textarea, select {
   border: 1px solid #ccc;
   border-radius: 6px;
   font: inherit;
+  background: white;
 }
 
 textarea { min-height: 100px; }
@@ -82,6 +90,12 @@ small { color: #666; }
   font-weight: bold;
 }
 
+.section-note {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 footer {
   margin-top: 20px;
   color: #666;
@@ -95,12 +109,23 @@ footer {
 <header>
 <h1>PLDA</h1>
 <p>Philippine Legal Drafting Assistant</p>
+<p class="section-note" style="color:#dce6f2;">
+Case Management and Legal Drafting Workspace
+</p>
 </header>
 
 <main>
+
 <h2>Case Workspace</h2>
+<p class="section-note">
+Create a case record and organize its facts, parties, legal issues,
+authorities and drafting instructions. You may save incomplete records
+and continue editing them later.
+</p>
 
 <input type="hidden" id="caseId">
+
+<h3>1. CASE IDENTIFICATION</h3>
 
 <label>Case Number</label>
 <input id="caseNumber" readonly>
@@ -116,23 +141,127 @@ footer {
 <option>Special Proceedings</option>
 <option>Indigenous Peoples Rights</option>
 <option>Environmental</option>
+<option>Labor</option>
+<option>Constitutional</option>
+<option>Land and Property</option>
+<option>Government Accountability</option>
 <option>Other</option>
 </select>
 
-<label>Statement of Facts</label>
-<textarea id="facts" placeholder="Enter facts and circumstances..."></textarea>
+<label>Date of Case / Incident</label>
+<input type="date" id="incidentDate">
 
-<label>Legal Basis</label>
-<textarea id="law" placeholder="Enter applicable laws and jurisprudence..."></textarea>
+<label>Case Status</label>
+<select id="caseStatus">
+<option>Draft</option>
+<option>For Research</option>
+<option>For Review</option>
+<option>For Filing</option>
+<option>Filed</option>
+<option>Resolved</option>
+<option>Archived</option>
+</select>
 
-<label>Legal Arguments / Issues</label>
-<textarea id="arguments" placeholder="Enter legal issues and arguments..."></textarea>
+<h3>2. PARTIES AND PERSONS INVOLVED</h3>
+
+<label>Complainant / Plaintiff / Petitioner</label>
+<textarea id="complainant" placeholder="Names, positions, addresses and relevant descriptions..."></textarea>
+
+<label>Respondent / Defendant</label>
+<textarea id="respondent" placeholder="Names, official positions, offices and addresses..."></textarea>
+
+<label>Government Agency / Office Involved</label>
+<textarea id="agency" placeholder="Name of agency, department, local government or office..."></textarea>
+
+<label>Counsel / Authorized Representative</label>
+<textarea id="representative" placeholder="Name and relevant details, if applicable..."></textarea>
+
+<h3>3. STATEMENT OF FACTS</h3>
+
+<label>Background of the Case</label>
+<textarea id="background" placeholder="Explain the general background and circumstances..."></textarea>
+
+<label>Chronological Narration of Facts</label>
+<textarea id="facts" placeholder="State the material facts in chronological order..."></textarea>
+
+<label>Specific Acts or Omissions Complained Of</label>
+<textarea id="acts" placeholder="Identify the specific acts, decisions, omissions or violations..."></textarea>
+
+<label>Evidence Available</label>
+<textarea id="evidence" placeholder="Documents, affidavits, photographs, records, communications and other evidence..."></textarea>
+
+<h3>4. ISSUES FOR RESOLUTION</h3>
+
+<label>Main Legal Issue</label>
+<textarea id="mainIssue" placeholder="State the principal legal question..."></textarea>
+
+<label>Questions of Fact</label>
+<textarea id="factIssues" placeholder="Identify factual matters requiring determination..."></textarea>
+
+<label>Questions of Law</label>
+<textarea id="lawIssues" placeholder="Identify the legal questions requiring resolution..."></textarea>
+
+<h3>5. LEGAL RESEARCH AND AUTHORITIES</h3>
+
+<label>Applicable Laws and Regulations</label>
+<textarea id="law" placeholder="Republic Acts, Executive Orders, Presidential Decrees and other laws..."></textarea>
+
+<label>Specific Statutory Provisions</label>
+<textarea id="provisions" placeholder="Identify specific sections, articles, rules and provisions..."></textarea>
+
+<label>Supreme Court Decisions / Jurisprudence</label>
+<textarea id="jurisprudence" placeholder="Case titles, G.R. numbers, dates and applicable doctrines..."></textarea>
+
+<label>Administrative Rules and Circulars</label>
+<textarea id="administrativeRules" placeholder="NCIP Administrative Orders, DENR issuances, CSC rules and other relevant issuances..."></textarea>
+
+<label>Legal Principles to Apply</label>
+<textarea id="principles" placeholder="Identify controlling doctrines, principles and legal tests..."></textarea>
+
+<h3>6. DRAFTING INSTRUCTIONS</h3>
+
+<label>Document to Generate</label>
+<select id="documentType">
+<option>Administrative Complaint</option>
+<option>Formal Complaint</option>
+<option>Position Paper</option>
+<option>Legal Memorandum</option>
+<option>Petition</option>
+<option>Motion</option>
+<option>Demand Letter</option>
+<option>Formal Letter</option>
+<option>Government Agency Correspondence</option>
+<option>Affidavit</option>
+<option>Legal Opinion</option>
+<option>Other</option>
+</select>
+
+<label>Reliefs or Remedies Sought</label>
+<textarea id="reliefs" placeholder="State the specific reliefs, orders or remedies requested..."></textarea>
+
+<label>Arguments to Emphasize</label>
+<textarea id="arguments" placeholder="Identify the strongest legal and factual arguments to develop..."></textarea>
+
+<label>Preferred Drafting Tone</label>
+<select id="tone">
+<option>Formal and Legalistic</option>
+<option>Firm and Assertive</option>
+<option>Diplomatic and Professional</option>
+<option>Concise and Direct</option>
+<option>Strong Legal Advocacy</option>
+</select>
+
+<label>Special Instructions</label>
+<textarea id="instructions" placeholder="Additional drafting directions, formatting preferences, limitations or points to emphasize..."></textarea>
+
+<br><br>
 
 <button type="button" id="saveButton">Save Case</button>
 <button type="button" id="newCaseButton" class="secondary">+ NEW CASE</button>
 <button type="button" id="wordButton">Generate Word Document</button>
 
 <p id="status"></p>
+
 </main>
 
 <section class="panel">
@@ -143,7 +272,7 @@ footer {
 
 <footer>
 PLDA | Philippine Legal Drafting Assistant
-<br>Version 4.0 - Case Management and Word Export
+<br>Version 4.0 - Case Intake Module
 </footer>
 
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -176,16 +305,59 @@ function nextCaseNumber() {
   return "PLDA-" + String(highest + 1).padStart(3, "0");
 }
 
+// ALL CASE FIELDS
+
+const fieldIds = [
+  "incidentDate",
+  "caseStatus",
+  "complainant",
+  "respondent",
+  "agency",
+  "representative",
+  "background",
+  "facts",
+  "acts",
+  "evidence",
+  "mainIssue",
+  "factIssues",
+  "lawIssues",
+  "law",
+  "provisions",
+  "jurisprudence",
+  "administrativeRules",
+  "principles",
+  "documentType",
+  "reliefs",
+  "arguments",
+  "tone",
+  "instructions"
+];
+
+function collectFields() {
+  const result = {};
+
+  fieldIds.forEach(id => {
+    result[id] = document.getElementById(id).value;
+  });
+
+  return result;
+}
+
 // NEW CASE
 
 function newCase() {
   document.getElementById("caseId").value = "";
   document.getElementById("caseNumber").value = nextCaseNumber();
   document.getElementById("caseTitle").value = "";
-  document.getElementById("caseType").selectedIndex = 0;
-  document.getElementById("facts").value = "";
-  document.getElementById("law").value = "";
-  document.getElementById("arguments").value = "";
+
+  fieldIds.forEach(id => {
+    const element = document.getElementById(id);
+    if (element.tagName === "SELECT") {
+      element.selectedIndex = 0;
+    } else {
+      element.value = "";
+    }
+  });
 
   document.getElementById("status").textContent =
     "New case workspace ready. Enter your case details.";
@@ -205,7 +377,6 @@ function saveCase() {
 
   const cases = getCases();
   const id = document.getElementById("caseId").value;
-
   const existing = cases.find(item => item.id === id);
 
   const data = {
@@ -215,9 +386,7 @@ function saveCase() {
       : (document.getElementById("caseNumber").value || nextCaseNumber()),
     title: title,
     type: document.getElementById("caseType").value,
-    facts: document.getElementById("facts").value,
-    law: document.getElementById("law").value,
-    arguments: document.getElementById("arguments").value,
+    ...collectFields(),
     updated: new Date().toLocaleString()
   };
 
@@ -231,6 +400,7 @@ function saveCase() {
 
   try {
     saveAllCases(cases);
+
     document.getElementById("caseId").value = data.id;
     document.getElementById("caseNumber").value = data.caseNumber;
 
@@ -254,9 +424,13 @@ function openCase(id) {
   document.getElementById("caseNumber").value = data.caseNumber || "";
   document.getElementById("caseTitle").value = data.title || "";
   document.getElementById("caseType").value = data.type || "Other";
-  document.getElementById("facts").value = data.facts || "";
-  document.getElementById("law").value = data.law || "";
-  document.getElementById("arguments").value = data.arguments || "";
+
+  fieldIds.forEach(field => {
+    const element = document.getElementById(field);
+    if (element) {
+      element.value = data[field] || "";
+    }
+  });
 
   document.getElementById("status").textContent =
     "Case opened. You may now edit it.";
@@ -277,6 +451,7 @@ function deleteCase(id) {
   }
 
   renderCases();
+
   document.getElementById("status").textContent = "Case deleted.";
 }
 
@@ -298,11 +473,14 @@ function renderCases() {
     card.className = "case-item";
 
     const title = document.createElement("strong");
-    title.textContent = (item.caseNumber ? item.caseNumber + " - " : "") +
+    title.textContent =
+      (item.caseNumber ? item.caseNumber + " - " : "") +
       (item.title || "Untitled Case");
 
     const type = document.createElement("small");
-    type.textContent = (item.type || "Other") +
+    type.textContent =
+      (item.type || "Other") +
+      " | " + (item.caseStatus || "Draft") +
       " | Updated: " + (item.updated || "Unknown");
 
     const open = document.createElement("button");
@@ -314,7 +492,14 @@ function renderCases() {
     remove.className = "danger";
     remove.onclick = () => deleteCase(item.id);
 
-    card.append(title, type, document.createElement("br"), open, remove);
+    card.append(
+      title,
+      type,
+      document.createElement("br"),
+      open,
+      remove
+    );
+
     list.appendChild(card);
   });
 }
@@ -332,74 +517,125 @@ async function generateWord() {
   } = window.docx;
 
   const title = document.getElementById("caseTitle").value.trim();
-  const caseNumber = document.getElementById("caseNumber").value;
-  const type = document.getElementById("caseType").value;
-  const facts = document.getElementById("facts").value;
-  const law = document.getElementById("law").value;
-  const argumentsText = document.getElementById("arguments").value;
 
   if (!title) {
     alert("Please enter a case title first.");
     return;
   }
 
-  function makeSection(heading, content) {
-    const paragraphs = [
+  const data = collectFields();
+  const caseNumber = document.getElementById("caseNumber").value;
+  const caseType = document.getElementById("caseType").value;
+
+  const children = [];
+
+  children.push(
+    new Paragraph({
+      text: "PHILIPPINE LEGAL DRAFTING ASSISTANT",
+      heading: HeadingLevel.TITLE,
+      alignment: "center"
+    })
+  );
+
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({ text: "CASE NUMBER: ", bold: true }),
+        new TextRun(caseNumber)
+      ]
+    })
+  );
+
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({ text: "CASE TITLE: ", bold: true }),
+        new TextRun(title)
+      ]
+    })
+  );
+
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({ text: "NATURE OF CASE: ", bold: true }),
+        new TextRun(caseType)
+      ]
+    })
+  );
+
+  function addSection(heading, content) {
+    children.push(
       new Paragraph({
         text: heading,
         heading: HeadingLevel.HEADING_1,
         spacing: { before: 300, after: 120 }
       })
-    ];
+    );
 
-    (content || "Not provided").split("\n").forEach(line => {
-      paragraphs.push(new Paragraph({
-        children: [new TextRun(line)],
-        spacing: { after: 120 }
-      }));
+    const text = content || "Not provided";
+
+    text.split("\n").forEach(line => {
+      children.push(
+        new Paragraph({
+          children: [new TextRun(line || " ")],
+          spacing: { after: 120 }
+        })
+      );
     });
-
-    return paragraphs;
   }
+
+  addSection("CASE IDENTIFICATION",
+    "Date of Incident: " + (data.incidentDate || "Not provided") +
+    "\nStatus: " + (data.caseStatus || "Draft"));
+
+  addSection("PARTIES AND PERSONS INVOLVED",
+    "Complainant / Plaintiff / Petitioner:\n" + (data.complainant || "Not provided") +
+    "\nRespondent / Defendant:\n" + (data.respondent || "Not provided") +
+    "\nGovernment Agency / Office:\n" + (data.agency || "Not provided") +
+    "\nCounsel / Representative:\n" + (data.representative || "Not provided"));
+
+  addSection("STATEMENT OF FACTS",
+    "Background:\n" + (data.background || "Not provided") +
+    "\nChronological Facts:\n" + (data.facts || "Not provided") +
+    "\nSpecific Acts or Omissions:\n" + (data.acts || "Not provided") +
+    "\nEvidence Available:\n" + (data.evidence || "Not provided"));
+
+  addSection("ISSUES FOR RESOLUTION",
+    "Main Legal Issue:\n" + (data.mainIssue || "Not provided") +
+    "\nQuestions of Fact:\n" + (data.factIssues || "Not provided") +
+    "\nQuestions of Law:\n" + (data.lawIssues || "Not provided"));
+
+  addSection("LEGAL RESEARCH AND AUTHORITIES",
+    "Applicable Laws and Regulations:\n" + (data.law || "Not provided") +
+    "\nSpecific Statutory Provisions:\n" + (data.provisions || "Not provided") +
+    "\nSupreme Court Decisions / Jurisprudence:\n" + (data.jurisprudence || "Not provided") +
+    "\nAdministrative Rules and Circulars:\n" + (data.administrativeRules || "Not provided") +
+    "\nLegal Principles:\n" + (data.principles || "Not provided"));
+
+  addSection("DRAFTING INSTRUCTIONS",
+    "Document to Generate: " + (data.documentType || "Not provided") +
+    "\nReliefs or Remedies Sought:\n" + (data.reliefs || "Not provided") +
+    "\nArguments to Emphasize:\n" + (data.arguments || "Not provided") +
+    "\nPreferred Tone: " + (data.tone || "Not provided") +
+    "\nSpecial Instructions:\n" + (data.instructions || "Not provided"));
+
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "Prepared using PLDA",
+          italics: true
+        })
+      ],
+      spacing: { before: 400 }
+    })
+  );
 
   const doc = new Document({
     sections: [{
       properties: {},
-      children: [
-        new Paragraph({
-          text: "PHILIPPINE LEGAL DRAFTING ASSISTANT",
-          heading: HeadingLevel.TITLE,
-          alignment: "center"
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "CASE NUMBER: ", bold: true }),
-            new TextRun(caseNumber)
-          ]
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "CASE TITLE: ", bold: true }),
-            new TextRun(title)
-          ]
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "NATURE OF CASE: ", bold: true }),
-            new TextRun(type)
-          ]
-        }),
-        ...makeSection("STATEMENT OF FACTS", facts),
-        ...makeSection("LEGAL BASIS", law),
-        ...makeSection("LEGAL ARGUMENTS / ISSUES", argumentsText),
-        new Paragraph({
-          children: [new TextRun({
-            text: "Prepared using PLDA",
-            italics: true
-          })],
-          spacing: { before: 400 }
-        })
-      ]
+      children: children
     }]
   });
 
@@ -441,4 +677,5 @@ newCase();
 </script>
 
 </body>
-</html>
+  </html>
+  
