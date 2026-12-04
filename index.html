@@ -7,100 +7,36 @@
 <title>PLDA - Philippine Legal Drafting Assistant</title>
 
 <style>
-* { box-sizing: border-box; }
-
-body {
-  font-family: Arial, sans-serif;
-  background: #f2f4f7;
-  margin: 0;
-  padding: 16px;
-  color: #202b3c;
-}
-
-header {
-  background: #142b4a;
-  color: white;
-  padding: 22px;
-  border-radius: 10px;
-}
-
-h1 { margin: 0; }
-h2 { color: #142b4a; }
-h3 {
-  color: #294767;
-  border-bottom: 1px solid #ddd;
-  padding-bottom: 8px;
-  margin-top: 25px;
-}
-
-main, .panel {
-  background: white;
-  padding: 18px;
-  margin-top: 16px;
-  border-radius: 10px;
-}
-
-label {
-  font-weight: bold;
-  display: block;
-  margin-top: 15px;
-}
-
-input, textarea, select {
-  width: 100%;
-  padding: 12px;
-  margin-top: 7px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font: inherit;
-  background: white;
-}
-
-textarea { min-height: 100px; }
-
-button {
-  background: #142b4a;
-  color: white;
-  border: 0;
-  padding: 12px 16px;
-  margin: 6px 4px 6px 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-button.secondary { background: #53657b; }
-button.danger { background: #a52b35; }
-
-.case-item {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 12px;
-  margin-top: 10px;
-}
-
-.case-item strong {
-  display: block;
-  margin-bottom: 5px;
-}
-
-small { color: #666; }
-
-#status {
-  color: #176b39;
-  font-weight: bold;
-}
-
-.section-note {
-  color: #666;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-footer {
-  margin-top: 20px;
-  color: #666;
-  font-size: 12px;
-}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;background:#f3f5f8;color:#202938}
+header{background:#142d4e;color:white;padding:22px 16px}
+header h1{margin:0;font-size:23px}
+header p{margin:7px 0 0;color:#d5e1ef;font-size:13px}
+main{max-width:1000px;margin:auto;padding:15px}
+.card{background:white;border-radius:10px;padding:17px;margin-bottom:15px;box-shadow:0 2px 7px #0000000d}
+h2{font-size:19px;margin:0 0 14px;color:#17385e}
+h3{font-size:16px;margin:12px 0;color:#234568}
+label{display:block;font-weight:bold;font-size:13px;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #ccd4df;border-radius:6px;font-size:14px;background:white}
+textarea{min-height:95px;resize:vertical}
+button{border:0;border-radius:6px;padding:11px 15px;font-weight:bold;font-size:13px;cursor:pointer;margin:4px 3px 4px 0}
+.primary{background:#174b80;color:white}
+.secondary{background:#e7edf4;color:#17385e}
+.danger{background:#fbe8e8;color:#9d2222}
+.success{background:#19734b;color:white}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:15px}
+.tab{background:#e3eaf2;color:#17385e;white-space:nowrap}
+.tab.active{background:#174b80;color:white}
+.panel{display:none}
+.panel.active{display:block}
+.small{font-size:12px;color:#64748b}
+.issue,.annex{border:1px solid #dce3eb;border-radius:8px;padding:13px;margin:12px 0}
+.issue-title{background:#f0f5fa;padding:10px;border-radius:6px;font-weight:bold}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+hr{border:0;border-top:1px solid #e3e8ee;margin:15px 0}
+.status{font-size:12px;color:#19734b;font-weight:bold}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+.hidden{display:none}
 </style>
 </head>
 
@@ -109,573 +45,739 @@ footer {
 <header>
 <h1>PLDA</h1>
 <p>Philippine Legal Drafting Assistant</p>
-<p class="section-note" style="color:#dce6f2;">
-Case Management and Legal Drafting Workspace
-</p>
+<p>Version 5.0 – Intelligent Legal Drafting and Evidence Management</p>
 </header>
 
 <main>
 
-<h2>Case Workspace</h2>
-<p class="section-note">
-Create a case record and organize its facts, parties, legal issues,
-authorities and drafting instructions. You may save incomplete records
-and continue editing them later.
-</p>
+<div class="card">
+<h2>Case Management</h2>
 
-<input type="hidden" id="caseId">
-
-<h3>1. CASE IDENTIFICATION</h3>
-
-<label>Case Number</label>
-<input id="caseNumber" readonly>
-
-<label>Case Title</label>
-<input id="caseTitle" placeholder="Enter case title">
-
-<label>Nature of Case</label>
-<select id="caseType">
-<option>Administrative</option>
-<option>Civil</option>
-<option>Criminal</option>
-<option>Special Proceedings</option>
-<option>Indigenous Peoples Rights</option>
-<option>Environmental</option>
-<option>Labor</option>
-<option>Constitutional</option>
-<option>Land and Property</option>
-<option>Government Accountability</option>
-<option>Other</option>
+<label>Saved Cases</label>
+<select id="caseSelect">
+<option value="">Select a saved case</option>
 </select>
 
-<label>Date of Case / Incident</label>
-<input type="date" id="incidentDate">
+<div class="actions">
+<button class="primary" onclick="newCase()">+ New Case</button>
+<button class="secondary" onclick="openCase()">Open / Edit</button>
+<button class="danger" onclick="deleteCase()">Delete Case</button>
+</div>
+
+<p class="small">Cases are stored locally in this browser on this device.</p>
+</div>
+
+<div class="tabs">
+<button class="tab active" onclick="showTab('case',this)">Case Details</button>
+<button class="tab" onclick="showTab('annexes',this)">Annex Registry</button>
+<button class="tab" onclick="showTab('issues',this)">Argument Builder</button>
+<button class="tab" onclick="showTab('audit',this)">Final Audit</button>
+</div>
+
+<!-- CASE DETAILS -->
+
+<section id="case" class="panel active">
+
+<div class="card">
+<h2>1. Case Identification</h2>
+
+<label>Case Title</label>
+<input id="title" placeholder="e.g. Complaint-Affidavit concerning...">
+
+<label>Case Number</label>
+<input id="caseNumber" placeholder="Optional">
+
+<label>Nature of Document</label>
+<select id="caseType">
+<option>Ombudsman Complaint-Affidavit</option>
+<option>Administrative Complaint</option>
+<option>Position Paper</option>
+<option>Legal Memorandum</option>
+<option>Demand Letter</option>
+<option>Petition</option>
+<option>Affidavit</option>
+<option>Motion</option>
+<option>Other Legal Document</option>
+</select>
+
+<label>Date</label>
+<input id="caseDate" type="date">
 
 <label>Case Status</label>
 <select id="caseStatus">
 <option>Draft</option>
-<option>For Research</option>
 <option>For Review</option>
-<option>For Filing</option>
+<option>Ready for Filing</option>
 <option>Filed</option>
-<option>Resolved</option>
-<option>Archived</option>
+<option>Closed</option>
 </select>
+</div>
 
-<h3>2. PARTIES AND PERSONS INVOLVED</h3>
+<div class="card">
+<h2>2. Parties</h2>
 
 <label>Complainant / Plaintiff / Petitioner</label>
-<textarea id="complainant" placeholder="Names, positions, addresses and relevant descriptions..."></textarea>
+<textarea id="complainant"></textarea>
 
 <label>Respondent / Defendant</label>
-<textarea id="respondent" placeholder="Names, official positions, offices and addresses..."></textarea>
+<textarea id="respondent"></textarea>
 
 <label>Government Agency / Office Involved</label>
-<textarea id="agency" placeholder="Name of agency, department, local government or office..."></textarea>
+<textarea id="agency"></textarea>
 
-<label>Counsel / Authorized Representative</label>
-<textarea id="representative" placeholder="Name and relevant details, if applicable..."></textarea>
+<label>Counsel / Representative</label>
+<textarea id="counsel"></textarea>
+</div>
 
-<h3>3. STATEMENT OF FACTS</h3>
+<div class="card">
+<h2>3. Background and Statement of Facts</h2>
 
-<label>Background of the Case</label>
-<textarea id="background" placeholder="Explain the general background and circumstances..."></textarea>
+<label>General Background</label>
+<textarea id="background"></textarea>
 
-<label>Chronological Narration of Facts</label>
-<textarea id="facts" placeholder="State the material facts in chronological order..."></textarea>
+<label>Chronology of Events</label>
+<textarea id="facts" placeholder="Enter the relevant events in chronological order."></textarea>
 
-<label>Specific Acts or Omissions Complained Of</label>
-<textarea id="acts" placeholder="Identify the specific acts, decisions, omissions or violations..."></textarea>
+<label>Acts or Omissions Complained Of</label>
+<textarea id="acts"></textarea>
 
-<label>Evidence Available</label>
-<textarea id="evidence" placeholder="Documents, affidavits, photographs, records, communications and other evidence..."></textarea>
+<label>Other Relevant Circumstances</label>
+<textarea id="otherFacts"></textarea>
+</div>
 
-<h3>4. ISSUES FOR RESOLUTION</h3>
+<div class="card">
+<h2>4. Drafting Instructions</h2>
 
-<label>Main Legal Issue</label>
-<textarea id="mainIssue" placeholder="State the principal legal question..."></textarea>
+<label>Reliefs Sought</label>
+<textarea id="reliefs"></textarea>
 
-<label>Questions of Fact</label>
-<textarea id="factIssues" placeholder="Identify factual matters requiring determination..."></textarea>
-
-<label>Questions of Law</label>
-<textarea id="lawIssues" placeholder="Identify the legal questions requiring resolution..."></textarea>
-
-<h3>5. LEGAL RESEARCH AND AUTHORITIES</h3>
-
-<label>Applicable Laws and Regulations</label>
-<textarea id="law" placeholder="Republic Acts, Executive Orders, Presidential Decrees and other laws..."></textarea>
-
-<label>Specific Statutory Provisions</label>
-<textarea id="provisions" placeholder="Identify specific sections, articles, rules and provisions..."></textarea>
-
-<label>Supreme Court Decisions / Jurisprudence</label>
-<textarea id="jurisprudence" placeholder="Case titles, G.R. numbers, dates and applicable doctrines..."></textarea>
-
-<label>Administrative Rules and Circulars</label>
-<textarea id="administrativeRules" placeholder="NCIP Administrative Orders, DENR issuances, CSC rules and other relevant issuances..."></textarea>
-
-<label>Legal Principles to Apply</label>
-<textarea id="principles" placeholder="Identify controlling doctrines, principles and legal tests..."></textarea>
-
-<h3>6. DRAFTING INSTRUCTIONS</h3>
-
-<label>Document to Generate</label>
-<select id="documentType">
-<option>Administrative Complaint</option>
-<option>Formal Complaint</option>
-<option>Position Paper</option>
-<option>Legal Memorandum</option>
-<option>Petition</option>
-<option>Motion</option>
-<option>Demand Letter</option>
-<option>Formal Letter</option>
-<option>Government Agency Correspondence</option>
-<option>Affidavit</option>
-<option>Legal Opinion</option>
-<option>Other</option>
-</select>
-
-<label>Reliefs or Remedies Sought</label>
-<textarea id="reliefs" placeholder="State the specific reliefs, orders or remedies requested..."></textarea>
-
-<label>Arguments to Emphasize</label>
-<textarea id="arguments" placeholder="Identify the strongest legal and factual arguments to develop..."></textarea>
-
-<label>Preferred Drafting Tone</label>
+<label>Preferred Tone</label>
 <select id="tone">
-<option>Formal and Legalistic</option>
+<option>Formal and Professional</option>
 <option>Firm and Assertive</option>
-<option>Diplomatic and Professional</option>
-<option>Concise and Direct</option>
+<option>Diplomatic</option>
 <option>Strong Legal Advocacy</option>
 </select>
 
 <label>Special Instructions</label>
-<textarea id="instructions" placeholder="Additional drafting directions, formatting preferences, limitations or points to emphasize..."></textarea>
+<textarea id="instructions"></textarea>
+</div>
 
-<br><br>
+</section>
 
-<button type="button" id="saveButton">Save Case</button>
-<button type="button" id="newCaseButton" class="secondary">+ NEW CASE</button>
-<button type="button" id="wordButton">Generate Word Document</button>
+<!-- ANNEX REGISTRY -->
 
-<p id="status"></p>
+<section id="annexes" class="panel">
+
+<div class="card">
+<h2>5. Annex Registry</h2>
+
+<p class="small">Register documentary evidence as early as possible. Each document receives one annex label, which can be reused in multiple issues.</p>
+
+<div id="annexList"></div>
+
+<hr>
+
+<h3>Register New Annex</h3>
+
+<label>Document Title / Description</label>
+<input id="annexTitle" placeholder="e.g. NCIP correspondence dated...">
+
+<label>Document Date</label>
+<input id="annexDate" type="date">
+
+<label>Issuing Office / Source</label>
+<input id="annexSource" placeholder="e.g. NCIP Provincial Office">
+
+<label>Evidentiary Purpose – What does this document prove?</label>
+<textarea id="annexPurpose" placeholder="Explain the material fact or allegation supported by this document."></textarea>
+
+<label>Document Status</label>
+<select id="annexStatus">
+<option>Available</option>
+<option>Pending Copy</option>
+<option>For Verification</option>
+<option>Certified Copy Required</option>
+</select>
+
+<button class="primary" onclick="addAnnex()">+ Register Annex</button>
+</div>
+
+</section>
+
+<!-- ISSUE BASED ARGUMENT BUILDER -->
+
+<section id="issues" class="panel">
+
+<div class="card">
+<h2>6. Issue-Based Argument Builder</h2>
+
+<p>Write your legal reasoning in your own words. PLDA keeps the four components separate and organizes them for the final pleading.</p>
+
+<p class="small">Recommended final organization: Issue → Applicable Law → Argument and Application → Material Facts → Conclusion.</p>
+
+<button class="primary" onclick="addIssue()">+ Add New Issue</button>
+
+<div id="issueList"></div>
+</div>
+
+</section>
+
+<!-- FINAL AUDIT -->
+
+<section id="audit" class="panel">
+
+<div class="card">
+<h2>7. Final Pleading Audit</h2>
+
+<p class="small">Review these items before generating your Word document.</p>
+
+<div id="auditResults"></div>
+
+<button class="secondary" onclick="runAudit()">Run Final Audit</button>
+<hr>
+
+<h3>Document Generation</h3>
+<p class="small">The Word export organizes your entered information. It does not independently verify legal authorities or determine whether allegations are proven.</p>
+
+<button class="success" onclick="exportWord()">Generate Word Document</button>
+</div>
+
+</section>
+
+<div class="card">
+<h2>Save Your Work</h2>
+<div class="actions">
+<button class="primary" onclick="saveCase()">Save Case</button>
+<button class="secondary" onclick="exportWord()">Export to Word</button>
+</div>
+<p id="saveStatus" class="status"></p>
+</div>
 
 </main>
 
-<section class="panel">
-<h2>Saved Cases</h2>
-<p><small>Your saved cases on this browser and device.</small></p>
-<div id="caseList"></div>
-</section>
-
 <footer>
-PLDA | Philippine Legal Drafting Assistant
-<br>Version 4.0 - Case Intake Module
+PLDA Version 5.0<br>
+Philippine Legal Drafting Assistant<br>
+Local-first case management
 </footer>
 
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 
 <script>
 
-// STORAGE
+const STORAGE_KEY = "plda_cases";
+let currentId = null;
+let issues = [];
+let annexes = [];
 
-function getCases() {
-  try {
-    return JSON.parse(localStorage.getItem("plda_cases") || "[]");
-  } catch (error) {
-    return [];
-  }
-}
-
-function saveAllCases(cases) {
-  localStorage.setItem("plda_cases", JSON.stringify(cases));
-}
-
-function nextCaseNumber() {
-  const cases = getCases();
-  let highest = 0;
-
-  cases.forEach(item => {
-    const match = String(item.caseNumber || "").match(/PLDA-(\d+)/);
-    if (match) highest = Math.max(highest, Number(match[1]));
-  });
-
-  return "PLDA-" + String(highest + 1).padStart(3, "0");
-}
-
-// ALL CASE FIELDS
-
-const fieldIds = [
-  "incidentDate",
-  "caseStatus",
-  "complainant",
-  "respondent",
-  "agency",
-  "representative",
-  "background",
-  "facts",
-  "acts",
-  "evidence",
-  "mainIssue",
-  "factIssues",
-  "lawIssues",
-  "law",
-  "provisions",
-  "jurisprudence",
-  "administrativeRules",
-  "principles",
-  "documentType",
-  "reliefs",
-  "arguments",
-  "tone",
-  "instructions"
+const fields = [
+"title","caseNumber","caseType","caseDate","caseStatus",
+"complainant","respondent","agency","counsel",
+"background","facts","acts","otherFacts",
+"reliefs","tone","instructions"
 ];
 
-function collectFields() {
-  const result = {};
-
-  fieldIds.forEach(id => {
-    result[id] = document.getElementById(id).value;
-  });
-
-  return result;
+function getCases(){
+try{
+return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+}catch(e){
+return [];
+}
 }
 
-// NEW CASE
-
-function newCase() {
-  document.getElementById("caseId").value = "";
-  document.getElementById("caseNumber").value = nextCaseNumber();
-  document.getElementById("caseTitle").value = "";
-
-  fieldIds.forEach(id => {
-    const element = document.getElementById(id);
-    if (element.tagName === "SELECT") {
-      element.selectedIndex = 0;
-    } else {
-      element.value = "";
-    }
-  });
-
-  document.getElementById("status").textContent =
-    "New case workspace ready. Enter your case details.";
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function setCases(data){
+localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
 }
 
-// SAVE CASE
-
-function saveCase() {
-  const title = document.getElementById("caseTitle").value.trim();
-
-  if (!title) {
-    alert("Please enter a case title.");
-    return;
-  }
-
-  const cases = getCases();
-  const id = document.getElementById("caseId").value;
-  const existing = cases.find(item => item.id === id);
-
-  const data = {
-    id: id || String(Date.now()),
-    caseNumber: existing
-      ? (existing.caseNumber || document.getElementById("caseNumber").value)
-      : (document.getElementById("caseNumber").value || nextCaseNumber()),
-    title: title,
-    type: document.getElementById("caseType").value,
-    ...collectFields(),
-    updated: new Date().toLocaleString()
-  };
-
-  const index = cases.findIndex(item => item.id === data.id);
-
-  if (index >= 0) {
-    cases[index] = data;
-  } else {
-    cases.push(data);
-  }
-
-  try {
-    saveAllCases(cases);
-
-    document.getElementById("caseId").value = data.id;
-    document.getElementById("caseNumber").value = data.caseNumber;
-
-    document.getElementById("status").textContent =
-      data.caseNumber + " saved successfully on this device!";
-
-    renderCases();
-
-  } catch (error) {
-    alert("Unable to save. Browser storage may be full.");
-  }
+function getValue(id){
+return document.getElementById(id).value;
 }
 
-// OPEN CASE
-
-function openCase(id) {
-  const data = getCases().find(item => item.id === id);
-  if (!data) return;
-
-  document.getElementById("caseId").value = data.id;
-  document.getElementById("caseNumber").value = data.caseNumber || "";
-  document.getElementById("caseTitle").value = data.title || "";
-  document.getElementById("caseType").value = data.type || "Other";
-
-  fieldIds.forEach(field => {
-    const element = document.getElementById(field);
-    if (element) {
-      element.value = data[field] || "";
-    }
-  });
-
-  document.getElementById("status").textContent =
-    "Case opened. You may now edit it.";
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function setValue(id,value){
+document.getElementById(id).value = value || "";
 }
 
-// DELETE CASE
+function showTab(id,button){
+document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+button.classList.add("active");
 
-function deleteCase(id) {
-  if (!confirm("Are you sure you want to delete this case?")) return;
-
-  const cases = getCases().filter(item => item.id !== id);
-  saveAllCases(cases);
-
-  if (document.getElementById("caseId").value === id) {
-    newCase();
-  }
-
-  renderCases();
-
-  document.getElementById("status").textContent = "Case deleted.";
+if(id==="annexes") renderAnnexes();
+if(id==="issues") renderIssues();
+if(id==="audit") runAudit();
 }
 
-// DISPLAY SAVED CASES
+function newCase(){
+if(!confirm("Start a new case? Save your current work first if necessary.")) return;
 
-function renderCases() {
-  const list = document.getElementById("caseList");
-  const cases = getCases();
-
-  list.innerHTML = "";
-
-  if (cases.length === 0) {
-    list.textContent = "No saved cases yet.";
-    return;
-  }
-
-  cases.slice().reverse().forEach(item => {
-    const card = document.createElement("div");
-    card.className = "case-item";
-
-    const title = document.createElement("strong");
-    title.textContent =
-      (item.caseNumber ? item.caseNumber + " - " : "") +
-      (item.title || "Untitled Case");
-
-    const type = document.createElement("small");
-    type.textContent =
-      (item.type || "Other") +
-      " | " + (item.caseStatus || "Draft") +
-      " | Updated: " + (item.updated || "Unknown");
-
-    const open = document.createElement("button");
-    open.textContent = "Open / Edit";
-    open.onclick = () => openCase(item.id);
-
-    const remove = document.createElement("button");
-    remove.textContent = "Delete";
-    remove.className = "danger";
-    remove.onclick = () => deleteCase(item.id);
-
-    card.append(
-      title,
-      type,
-      document.createElement("br"),
-      open,
-      remove
-    );
-
-    list.appendChild(card);
-  });
+currentId=null;
+fields.forEach(id=>setValue(id,""));
+issues=[];
+annexes=[];
+renderIssues();
+renderAnnexes();
+document.getElementById("saveStatus").textContent="New case workspace.";
 }
 
-// WORD DOCUMENT GENERATOR
+function collectCase(){
+let data={};
 
-async function generateWord() {
-  if (!window.docx) {
-    alert("Word library not loaded. Please check your internet connection and refresh.");
-    return;
-  }
+fields.forEach(id=>{
+data[id]=getValue(id);
+});
 
-  const {
-    Document, Packer, Paragraph, TextRun, HeadingLevel
-  } = window.docx;
-
-  const title = document.getElementById("caseTitle").value.trim();
-
-  if (!title) {
-    alert("Please enter a case title first.");
-    return;
-  }
-
-  const data = collectFields();
-  const caseNumber = document.getElementById("caseNumber").value;
-  const caseType = document.getElementById("caseType").value;
-
-  const children = [];
-
-  children.push(
-    new Paragraph({
-      text: "PHILIPPINE LEGAL DRAFTING ASSISTANT",
-      heading: HeadingLevel.TITLE,
-      alignment: "center"
-    })
-  );
-
-  children.push(
-    new Paragraph({
-      children: [
-        new TextRun({ text: "CASE NUMBER: ", bold: true }),
-        new TextRun(caseNumber)
-      ]
-    })
-  );
-
-  children.push(
-    new Paragraph({
-      children: [
-        new TextRun({ text: "CASE TITLE: ", bold: true }),
-        new TextRun(title)
-      ]
-    })
-  );
-
-  children.push(
-    new Paragraph({
-      children: [
-        new TextRun({ text: "NATURE OF CASE: ", bold: true }),
-        new TextRun(caseType)
-      ]
-    })
-  );
-
-  function addSection(heading, content) {
-    children.push(
-      new Paragraph({
-        text: heading,
-        heading: HeadingLevel.HEADING_1,
-        spacing: { before: 300, after: 120 }
-      })
-    );
-
-    const text = content || "Not provided";
-
-    text.split("\n").forEach(line => {
-      children.push(
-        new Paragraph({
-          children: [new TextRun(line || " ")],
-          spacing: { after: 120 }
-        })
-      );
-    });
-  }
-
-  addSection("CASE IDENTIFICATION",
-    "Date of Incident: " + (data.incidentDate || "Not provided") +
-    "\nStatus: " + (data.caseStatus || "Draft"));
-
-  addSection("PARTIES AND PERSONS INVOLVED",
-    "Complainant / Plaintiff / Petitioner:\n" + (data.complainant || "Not provided") +
-    "\nRespondent / Defendant:\n" + (data.respondent || "Not provided") +
-    "\nGovernment Agency / Office:\n" + (data.agency || "Not provided") +
-    "\nCounsel / Representative:\n" + (data.representative || "Not provided"));
-
-  addSection("STATEMENT OF FACTS",
-    "Background:\n" + (data.background || "Not provided") +
-    "\nChronological Facts:\n" + (data.facts || "Not provided") +
-    "\nSpecific Acts or Omissions:\n" + (data.acts || "Not provided") +
-    "\nEvidence Available:\n" + (data.evidence || "Not provided"));
-
-  addSection("ISSUES FOR RESOLUTION",
-    "Main Legal Issue:\n" + (data.mainIssue || "Not provided") +
-    "\nQuestions of Fact:\n" + (data.factIssues || "Not provided") +
-    "\nQuestions of Law:\n" + (data.lawIssues || "Not provided"));
-
-  addSection("LEGAL RESEARCH AND AUTHORITIES",
-    "Applicable Laws and Regulations:\n" + (data.law || "Not provided") +
-    "\nSpecific Statutory Provisions:\n" + (data.provisions || "Not provided") +
-    "\nSupreme Court Decisions / Jurisprudence:\n" + (data.jurisprudence || "Not provided") +
-    "\nAdministrative Rules and Circulars:\n" + (data.administrativeRules || "Not provided") +
-    "\nLegal Principles:\n" + (data.principles || "Not provided"));
-
-  addSection("DRAFTING INSTRUCTIONS",
-    "Document to Generate: " + (data.documentType || "Not provided") +
-    "\nReliefs or Remedies Sought:\n" + (data.reliefs || "Not provided") +
-    "\nArguments to Emphasize:\n" + (data.arguments || "Not provided") +
-    "\nPreferred Tone: " + (data.tone || "Not provided") +
-    "\nSpecial Instructions:\n" + (data.instructions || "Not provided"));
-
-  children.push(
-    new Paragraph({
-      children: [
-        new TextRun({
-          text: "Prepared using PLDA",
-          italics: true
-        })
-      ],
-      spacing: { before: 400 }
-    })
-  );
-
-  const doc = new Document({
-    sections: [{
-      properties: {},
-      children: children
-    }]
-  });
-
-  try {
-    const blob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "PLDA-" +
-      title.replace(/[^a-z0-9]/gi, "_") + ".docx";
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-    document.getElementById("status").textContent =
-      "Word document generated successfully!";
-
-  } catch (error) {
-    console.error(error);
-    alert("Unable to generate Word document. Please try again.");
-  }
+return {
+...data,
+id:currentId || Date.now().toString(),
+issues:issues,
+annexes:annexes,
+updated:new Date().toISOString()
+};
 }
 
-// BUTTON CONNECTIONS
+function saveCase(){
+const title=getValue("title").trim();
 
-document.getElementById("newCaseButton").addEventListener("click", newCase);
-document.getElementById("saveButton").addEventListener("click", saveCase);
-document.getElementById("wordButton").addEventListener("click", generateWord);
+if(!title){
+alert("Please enter a Case Title before saving.");
+return;
+}
 
-// INITIALIZE
+const data=collectCase();
+const cases=getCases();
+const index=cases.findIndex(c=>String(c.id)===String(data.id));
+
+if(index>=0){
+cases[index]={...cases[index],...data};
+}else{
+cases.push(data);
+}
+
+currentId=data.id;
+setCases(cases);
+renderCases();
+
+document.getElementById("saveStatus").textContent="Case saved successfully on this device.";
+}
+
+function renderCases(){
+const select=document.getElementById("caseSelect");
+select.innerHTML='<option value="">Select a saved case</option>';
+
+getCases().forEach(c=>{
+const option=document.createElement("option");
+option.value=c.id;
+option.textContent=c.title || "Untitled Case";
+select.appendChild(option);
+});
+
+if(currentId) select.value=currentId;
+}
+
+function openCase(){
+const id=document.getElementById("caseSelect").value;
+
+if(!id){
+alert("Select a saved case first.");
+return;
+}
+
+const data=getCases().find(c=>String(c.id)===String(id));
+
+if(!data) return;
+
+fields.forEach(field=>{
+setValue(field,data[field]);
+});
+
+currentId=data.id;
+issues=Array.isArray(data.issues)?data.issues:legacyIssues(data);
+annexes=Array.isArray(data.annexes)?data.annexes:[];
+
+renderIssues();
+renderAnnexes();
+
+document.getElementById("saveStatus").textContent="Case opened.";
+window.scrollTo(0,0);
+}
+
+function legacyIssues(data){
+if(!data.arguments && !data.law) return [];
+
+return [{
+id:Date.now().toString(),
+title:"Previously Saved Legal Argument",
+argument:data.arguments || "",
+facts:data.facts || "",
+law:data.law || "",
+conclusion:"",
+annexRefs:""
+}];
+}
+
+function deleteCase(){
+const id=document.getElementById("caseSelect").value;
+
+if(!id){
+alert("Select a case first.");
+return;
+}
+
+if(!confirm("Permanently delete this saved case from this browser?")) return;
+
+setCases(getCases().filter(c=>String(c.id)!==String(id)));
+
+if(String(currentId)===String(id)) newCase();
 
 renderCases();
-newCase();
+}
+
+function addAnnex(){
+const title=getValue("annexTitle").trim();
+
+if(!title){
+alert("Enter a document title or description.");
+return;
+}
+
+const letter=String.fromCharCode(65+annexes.length);
+const label=annexes.length<26?letter:"A"+(annexes.length-25);
+
+annexes.push({
+id:Date.now().toString(),
+label:label,
+title:title,
+date:getValue("annexDate"),
+source:getValue("annexSource"),
+purpose:getValue("annexPurpose"),
+status:getValue("annexStatus")
+});
+
+["annexTitle","annexDate","annexSource","annexPurpose"].forEach(id=>setValue(id,""));
+
+renderAnnexes();
+}
+
+function renderAnnexes(){
+const container=document.getElementById("annexList");
+container.innerHTML="";
+
+if(!annexes.length){
+container.innerHTML='<p class="small">No annexes registered yet.</p>';
+return;
+}
+
+annexes.forEach((a,index)=>{
+const div=document.createElement("div");
+div.className="annex";
+
+div.innerHTML=`
+<h3>Annex "${escapeHTML(a.label)}"</h3>
+<strong>${escapeHTML(a.title)}</strong>
+<p class="small">Date: ${escapeHTML(a.date || "Not specified")}</p>
+<p class="small">Source: ${escapeHTML(a.source || "Not specified")}</p>
+<p>${escapeHTML(a.purpose || "Evidentiary purpose not yet specified.")}</p>
+<p class="small">Status: ${escapeHTML(a.status || "Not specified")}</p>
+<button class="danger" onclick="removeAnnex(${index})">Remove</button>
+`;
+
+container.appendChild(div);
+});
+}
+
+function removeAnnex(index){
+if(!confirm("Remove this annex from the registry? Check existing references first.")) return;
+annexes.splice(index,1);
+renumberAnnexes();
+renderAnnexes();
+renderIssues();
+}
+
+function renumberAnnexes(){
+annexes.forEach((a,i)=>{
+a.label=i<26?String.fromCharCode(65+i):"A"+(i-25);
+});
+}
+
+function addIssue(){
+issues.push({
+id:Date.now().toString()+Math.random().toString(16).slice(2),
+title:"",
+argument:"",
+facts:"",
+law:"",
+conclusion:"",
+annexRefs:""
+});
+
+renderIssues();
+}
+
+function renderIssues(){
+const container=document.getElementById("issueList");
+container.innerHTML="";
+
+if(!issues.length){
+container.innerHTML='<p class="small">No issues added yet. Select Add New Issue to begin.</p>';
+return;
+}
+
+issues.forEach((issue,index)=>{
+const div=document.createElement("div");
+div.className="issue";
+
+const annexOptions=annexes.map(a=>
+`<option value="${escapeHTML(a.label)}">Annex "${escapeHTML(a.label)}" – ${escapeHTML(a.title)}</option>`
+).join("");
+
+div.innerHTML=`
+<div class="issue-title">Issue No. ${index+1}</div>
+
+<label>Issue for Resolution</label>
+<input data-field="title" value="${escapeHTML(issue.title)}"
+placeholder="Whether...">
+
+<label>Your Argument</label>
+<textarea data-field="argument" placeholder="State your legal position and reasoning.">${escapeHTML(issue.argument)}</textarea>
+
+<label>Material Facts</label>
+<textarea data-field="facts" placeholder="Enter the facts relevant to this issue.">${escapeHTML(issue.facts)}</textarea>
+
+<label>Legal Basis</label>
+<textarea data-field="law" placeholder="Enter statutes, rules, jurisprudence and legal doctrines.">${escapeHTML(issue.law)}</textarea>
+
+<label>Your Conclusion</label>
+<textarea data-field="conclusion" placeholder="State the legal consequence or conclusion.">${escapeHTML(issue.conclusion)}</textarea>
+
+<label>Supporting Annexes</label>
+<select multiple data-field="annexRefs" style="min-height:100px">
+${annexOptions}
+</select>
+<p class="small">Select one or more registered annexes. On some phones, use the selection control to choose multiple documents.</p>
+
+<button class="secondary" onclick="moveIssue(${index},-1)">Move Up</button>
+<button class="secondary" onclick="moveIssue(${index},1)">Move Down</button>
+<button class="danger" onclick="removeIssue(${index})">Remove Issue</button>
+`;
+
+container.appendChild(div);
+
+const select=div.querySelector('[data-field="annexRefs"]');
+const selected=(issue.annexRefs || "").split(",").map(x=>x.trim()).filter(Boolean);
+
+Array.from(select.options).forEach(option=>{
+option.selected=selected.includes(option.value);
+});
+
+div.querySelectorAll("[data-field]").forEach(element=>{
+element.addEventListener("input",()=>{
+if(element.dataset.field==="annexRefs"){
+issue.annexRefs=Array.from(element.selectedOptions).map(o=>o.value).join(", ");
+}else{
+issue[element.dataset.field]=element.value;
+}
+});
+element.addEventListener("change",()=>{
+if(element.dataset.field==="annexRefs"){
+issue.annexRefs=Array.from(element.selectedOptions).map(o=>o.value).join(", ");
+}else{
+issue[element.dataset.field]=element.value;
+}
+});
+});
+});
+}
+
+function moveIssue(index,direction){
+const target=index+direction;
+if(target<0 || target>=issues.length) return;
+
+[issues[index],issues[target]]=[issues[target],issues[index]];
+renderIssues();
+}
+
+function removeIssue(index){
+if(!confirm("Remove this issue?")) return;
+issues.splice(index,1);
+renderIssues();
+}
+
+function escapeHTML(value){
+return String(value ?? "").replace(/[&<>"']/g,char=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[char]));
+}
+
+function runAudit(){
+const results=[];
+const title=getValue("title");
+const issueCount=issues.length;
+const annexCount=annexes.length;
+
+results.push([!!title,"Case title entered"]);
+results.push([!!getValue("complainant"),"Complainant identified"]);
+results.push([!!getValue("respondent"),"Respondent identified"]);
+results.push([issueCount>0,"At least one issue entered"]);
+results.push([annexCount>0,"Annex registry contains documents"]);
+
+issues.forEach((issue,i)=>{
+results.push([!!issue.title,"Issue "+(i+1)+": title"]);
+results.push([!!issue.argument,"Issue "+(i+1)+": argument"]);
+results.push([!!issue.facts,"Issue "+(i+1)+": material facts"]);
+results.push([!!issue.law,"Issue "+(i+1)+": legal basis"]);
+results.push([!!issue.conclusion,"Issue "+(i+1)+": conclusion"]);
+
+const refs=(issue.annexRefs || "").split(",").map(x=>x.trim()).filter(Boolean);
+refs.forEach(ref=>{
+results.push([annexes.some(a=>a.label===ref),"Issue "+(i+1)+": Annex "+ref+" exists"]);
+});
+});
+
+annexes.forEach(a=>{
+results.push([!!a.purpose,"Annex "+a.label+": evidentiary purpose entered"]);
+results.push([a.status==="Available","Annex "+a.label+": document available"]);
+});
+
+const container=document.getElementById("auditResults");
+container.innerHTML="";
+
+results.forEach(([ok,label])=>{
+const p=document.createElement("p");
+p.innerHTML=(ok?"<span style='color:green'>✓</span> ":"<span style='color:#bd6a00'>⚠</span> ")+escapeHTML(label);
+container.appendChild(p);
+});
+
+const warning=document.createElement("p");
+warning.className="small";
+warning.textContent="This is a completeness check only. It does not verify the truth of facts, legal accuracy, admissibility, authenticity, or sufficiency of evidence.";
+container.appendChild(warning);
+}
+
+async function exportWord(){
+if(!window.docx){
+alert("Word export requires an internet connection to load the document library. Please reconnect and try again.");
+return;
+}
+
+const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType}=window.docx;
+
+const children=[];
+
+function para(text="",options={}){
+children.push(new Paragraph({
+children:[new TextRun({text:String(text || ""),bold:!!options.bold})],
+heading:options.heading,
+alignment:options.alignment,
+spacing:{after:160}
+}));
+}
+
+function heading(text){
+para(text,{bold:true,heading:HeadingLevel.HEADING_1});
+}
+
+para(getValue("title").toUpperCase(),{bold:true,alignment:AlignmentType.CENTER});
+para(getValue("caseType"),{alignment:AlignmentType.CENTER});
+para(" ");
+
+heading("I. CASE IDENTIFICATION");
+para("Case Number: "+getValue("caseNumber"));
+para("Date: "+getValue("caseDate"));
+para("Status: "+getValue("caseStatus"));
+
+heading("II. PARTIES");
+para("Complainant / Plaintiff / Petitioner");
+para(getValue("complainant"));
+para("Respondent / Defendant");
+para(getValue("respondent"));
+para("Government Agency / Office");
+para(getValue("agency"));
+para("Counsel / Representative");
+para(getValue("counsel"));
+
+heading("III. STATEMENT OF FACTS");
+para("Background");
+para(getValue("background"));
+para("Chronology of Events");
+para(getValue("facts"));
+para("Acts or Omissions");
+para(getValue("acts"));
+para("Other Relevant Circumstances");
+para(getValue("otherFacts"));
+
+heading("IV. ISSUES AND ARGUMENTS");
+
+issues.forEach((issue,index)=>{
+para("ISSUE NO. "+(index+1)+": "+issue.title,{bold:true});
+
+para("Applicable Law");
+para(issue.law);
+
+para("Argument and Application");
+para(issue.argument);
+
+para("Material Facts");
+para(issue.facts);
+
+para("Conclusion");
+para(issue.conclusion);
+
+if(issue.annexRefs){
+para("Supporting Annexes: "+issue.annexRefs);
+}
+para(" ");
+});
+
+heading("V. RELIEFS SOUGHT");
+para(getValue("reliefs"));
+
+heading("VI. DRAFTING INSTRUCTIONS");
+para("Preferred Tone: "+getValue("tone"));
+para(getValue("instructions"));
+
+heading("VII. INDEX OF ANNEXES");
+
+if(!annexes.length){
+para("No annexes registered.");
+}else{
+annexes.forEach(a=>{
+para('ANNEX "'+a.label+'" – '+a.title,{bold:true});
+para("Date: "+(a.date || "Not specified"));
+para("Source: "+(a.source || "Not specified"));
+para("Evidentiary Purpose: "+(a.purpose || "Not specified"));
+para("Status: "+(a.status || "Not specified"));
+});
+}
+
+para(" ");
+para("END OF DRAFT",{bold:true,alignment:AlignmentType.CENTER});
+
+const doc=new Document({
+sections:[{properties:{},children:children}]
+});
+
+try{
+const blob=await Packer.toBlob(doc);
+const url=URL.createObjectURL(blob);
+const link=document.createElement("a");
+link.href=url;
+link.download=(getValue("title") || "PLDA_Draft").replace(/[^a-z0-9]/gi,"_")+".docx";
+document.body.appendChild(link);
+link.click();
+link.remove();
+URL.revokeObjectURL(url);
+}catch(error){
+alert("Word export failed. Please try again.");
+console.error(error);
+}
+}
+
+renderCases();
+renderIssues();
+renderAnnexes();
 
 </script>
-
 </body>
-  </html>
-  
+</html>
