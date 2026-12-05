@@ -583,6 +583,12 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div class="actions"><button class="primary" type="button" onclick="runProceduralAudit()">Run Procedural Review</button><button class="secondary" type="button" onclick="copyProceduralReview()">Copy Procedural Review</button><button class="secondary" type="button" onclick="clearProceduralReview()">Clear Procedural Review</button></div>
 <div id="proceduralAuditOutput"></div>
 
+
+<hr><h3>Filing Readiness and Pre-Filing Review</h3>
+<p class="small notice">A final human-led checklist to help identify omissions before filing. Assess each item against current governing rules and actual forum instructions. Not every item applies to every proceeding. “Verified by reviewer” records your assessment; it is not an automatic legal certification.</p>
+<div class="grid"><div><label>Proceeding / filing category</label><select id="filingCategory" onchange="filingReadiness.category=this.value"><option value="">Select category</option><option>Ombudsman administrative complaint</option><option>Administrative complaint / position paper</option><option>RTC / first-level court civil pleading</option><option>Criminal complaint / counter-affidavit</option><option>NCIP / IPRA proceeding</option><option>Petition / appeal / special proceeding</option><option>Other / not yet determined</option></select></div><div><label>Applicable rules / filing instructions checked</label><input id="filingRuleSource" placeholder="Rule, circular, official checklist and date checked" onchange="filingReadiness.ruleSource=this.value"></div></div>
+<div class="actions"><button class="primary" type="button" onclick="runFilingReadiness()">Assess Filing Readiness</button><button class="secondary" type="button" onclick="copyFilingReadiness()">Copy Readiness Report</button><button class="secondary" type="button" onclick="exportFilingReadiness()">Export Report (.json)</button></div>
+<div id="filingReadinessItems"></div><div id="filingReadinessSummary" class="notice small">Assess each item below. Mark “Not applicable” only after checking the rules governing this proceeding.</div>
 <hr><h3>Contradiction, Inconsistency &amp; Credibility Review</h3>
 <p class="small notice">This module records apparent conflicts for human examination. Differences may have innocent explanations, reflect different reference dates, or arise from incomplete records. An inconsistency alone does not establish falsity, dishonesty or lack of credibility.</p>
 <div class="grid">
@@ -817,7 +823,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};contradictionReviews=[];
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};contradictionReviews=[];
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -869,6 +875,7 @@ laws,
 auditFindings,
 auditHistory,
 proceduralReview,
+filingReadiness,
 contradictionReviews,
 composerDraft:val("composerDraft"),
 composerOptions,
@@ -1040,6 +1047,7 @@ renderCaseTheory();
 renderCaseRelationshipMap();
 renderComposerControls();
 renderDraftVersions();
+renderFilingReadiness();
 }
 
 /* PROJECT AND REGULATORY DETAILS */
@@ -2312,6 +2320,58 @@ if(!issues.length){alert("Add at least one legal issue first.");return;}
 copyString(drafts);
 }
 
+
+
+let filingReadiness={};
+const filingChecklist=[
+["caption","Pleading identity and caption","Correct forum, case title, party names, designations and case number (if assigned)","Confirm the official caption and whether a case number already exists."],
+["capacity","Pleading identity and caption","Capacity, authority and representative status of each party","Attach or identify proof of authority where required."],
+["jurisdiction","Jurisdiction and procedural prerequisites","Jurisdiction, standing, venue and authority to institute the proceeding","Identify the controlling provision and factual basis."],
+["period","Jurisdiction and procedural prerequisites","Filing period, prescription, limitation or appeal deadline","Verify triggering event, computation, tolling and exceptions."],
+["remedies","Jurisdiction and procedural prerequisites","Exhaustion, prior remedies, related proceedings and required disclosures","Check exceptions and forum-specific disclosure requirements."],
+["facts","Substance and supporting record","Material allegations are particularized, chronological and internally consistent","Check dates, actors, acts or omissions, place, context and source references."],
+["respondents","Substance and supporting record","Each respondent's individual acts, omissions, duties and participation are specified","Avoid collective or conclusory allegations unsupported by particulars."],
+["elements","Substance and supporting record","Each legal element or required proposition is linked to facts and evidence","Identify evidentiary gaps and distinguish allegations from proof."],
+["authorities","Substance and supporting record","Statutes, rules and jurisprudence are accurately cited and checked for treatment","Verify exact text, citation, pinpoint, source and subsequent history."],
+["annexes","Substance and supporting record","Annexes are complete, legible, properly identified, marked and cross-referenced","Check pagination, sequence, purpose, originals/copies and authentication."],
+["relief","Substance and supporting record","Prayer or requested relief is specific, authorized and supported by pleaded grounds","Check that each requested remedy is within the forum's authority."],
+["form","Execution and filing formalities","Required verification, oath, jurat, certification or sworn statement is completed","Requirements vary by pleading and forum; do not insert generic certifications automatically."],
+["signatures","Execution and filing formalities","Required signatures, counsel details, contact information and notices are complete","Check whether counsel is required and applicable signature rules."],
+["service","Execution and filing formalities","Service, notice, filing method, copies, fees and proof of filing are addressed","Confirm current forum instructions, recipients, mode, deadlines and proof."],
+["privacy","Execution and filing formalities","Confidential, personal, privileged or protected information is handled appropriately","Review redactions, sealed/confidential annexes and applicable protections."],
+["finalcopy","Final document control","Final pleading and annex set are complete, readable, paginated and consistent","Compare the exact filing copy against the approved draft and annex index."]
+];
+function updateFilingItem(id,key,value){if(!filingReadiness.items)filingReadiness.items={};if(!filingReadiness.items[id])filingReadiness.items[id]={status:"Not assessed",source:"",notes:""};filingReadiness.items[id][key]=value;}
+function renderFilingReadiness(){
+const cat=el("filingCategory");if(cat)cat.value=filingReadiness.category||"";
+const src=el("filingRuleSource");if(src)src.value=filingReadiness.ruleSource||"";
+const host=el("filingReadinessItems");if(!host)return;
+let group="";
+host.innerHTML=filingChecklist.map(item=>{
+let html="";if(group!==item[1]){group=item[1];html+="<h4>"+esc(group)+"</h4>";}
+const v=filingReadiness.items&&filingReadiness.items[item[0]]?filingReadiness.items[item[0]]:{};
+const status=v.status||"Not assessed";
+html+="<div class=\"record\"><strong>"+esc(item[2])+"</strong><p class=\"small\">"+esc(item[3])+"</p><div class=\"grid\"><div><label>Assessment</label><select onchange=\"updateFilingItem('"+item[0]+"','status',this.value)\">";
+["Not assessed","Verified by reviewer","Research / action needed","Not applicable","Unable to determine"].forEach(x=>{html+="<option"+(status===x?" selected":"")+">"+x+"</option>";});
+html+="</select></div><div><label>Rule / source / reference</label><input value=\""+esc(v.source||"")+"\" placeholder=\"Provision, official checklist, URL or record\" onchange=\"updateFilingItem('"+item[0]+"','source',this.value)\"></div></div><label>Notes / action required</label><textarea rows=\"2\" placeholder=\"Explain basis, exception, missing document or follow-up\" onchange=\"updateFilingItem('"+item[0]+"','notes',this.value)\">"+esc(v.notes||"")+"</textarea></div>";
+return html;
+}).join("");
+}
+function filingReadinessReport(){
+const items=filingChecklist.map(x=>({id:x[0],group:x[1],item:x[2],...(filingReadiness.items||{})[x[0] ]||{status:"Not assessed",source:"",notes:""}}));
+const counts={};items.forEach(x=>counts[x.status]=(counts[x.status]||0)+1);
+return {title:"PLDA Filing Readiness and Pre-Filing Review",generated:new Date().toISOString(),caseTitle:val("title"),category:filingReadiness.category||"",rulesChecked:filingReadiness.ruleSource||"",counts,items,caution:"Reviewer-prepared checklist only. It does not determine legal applicability, compliance, jurisdiction, deadline or filing acceptance. Confirm current official rules and forum-specific instructions."};
+}
+function runFilingReadiness(){
+filingReadiness.category=val("filingCategory");filingReadiness.ruleSource=val("filingRuleSource");
+const report=filingReadinessReport(),c=report.counts;
+const verified=c["Verified by reviewer"]||0,action=c["Research / action needed"]||0,na=c["Not applicable"]||0,unknown=c["Unable to determine"]||0,unassessed=c["Not assessed"]||0;
+if(el("filingReadinessSummary"))el("filingReadinessSummary").textContent="Reviewer marked "+verified+" verified; "+action+" requiring research/action; "+unknown+" unable to determine; "+unassessed+" not assessed; "+na+" not applicable. This is not a pass/fail score.";
+const gaps=report.items.filter(x=>x.status!=="Verified by reviewer"&&x.status!=="Not applicable");
+if(el("filingReadinessItems")){const out=document.createElement("div");out.className="notice";out.innerHTML="<strong>Items requiring attention or confirmation</strong>"+(gaps.length?gaps.map(x=>"<p><strong>"+esc(x.status)+" — "+esc(x.item)+"</strong><br>"+esc(x.notes||"No note recorded.")+"</p>").join(""):"<p>No unresolved items were marked. This does not certify legal compliance.</p>");el("filingReadinessItems").appendChild(out);}
+}
+function copyFilingReadiness(){const r=filingReadinessReport();const lines=[r.title,"Case: "+(r.caseTitle||"Not recorded"),"Proceeding: "+(r.category||"Not selected"),"Rules checked: "+(r.rulesChecked||"Not recorded"),"",...r.items.map(x=>x.status+" — "+x.item+"\nSource: "+(x.source||"Not recorded")+"\nNotes: "+(x.notes||"None")),"",r.caution];copyString(lines.join("\n"));}
+function exportFilingReadiness(){const r=filingReadinessReport();downloadBlob(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}),"PLDA_Filing_Readiness_Report.json");}
 
 const proceduralFields=["forum","proceeding","jurisdiction","standing","deadline","exhaustion","verification","service","attachments","parallel","sources","assessment"];
 function syncProceduralReview(){
