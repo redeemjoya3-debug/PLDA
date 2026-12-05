@@ -89,6 +89,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <button class="tab" onclick="showTab('writing',this)">Writing Assistant</button>
 <button class="tab" onclick="showTab('reedit',this)">Document Re-Editing</button>
 <button class="tab" onclick="showTab('synth',this)">Document Synthesizer</button>
+<button class="tab" onclick="showTab('intelligence',this)">Case Intelligence</button>
 <button class="tab" onclick="showTab('law',this)">Case Authorities</button>
 <button class="tab" onclick="showTab('library',this)">My Legal Library</button>
 <button class="tab" onclick="showTab('audit',this)">Final Audit</button>
@@ -533,6 +534,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 </section>
 
+<section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
 <div class="actions">
@@ -561,6 +563,7 @@ let nextAnnexNumber=1;
 let aiDraft="";
 const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
+let auditFindings=[],auditHistory=[];
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -684,6 +687,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
+auditFindings=[];auditHistory=[];
 nextAnnexNumber=1;
 aiDraft="";
 setVal("aiPrompt","");
@@ -724,6 +728,8 @@ facts,
 respondents,
 projectDetails,
 laws,
+auditFindings,
+auditHistory,
 nextAnnexNumber,
 aiDraft:val("aiReturnedDraft"),
 updated:new Date().toISOString(),
@@ -795,6 +801,8 @@ projectDetails=[];
 }
 
 laws=Array.isArray(d.laws)?d.laws:[];
+auditFindings=Array.isArray(d.auditFindings)?d.auditFindings:[];
+auditHistory=Array.isArray(d.auditHistory)?d.auditHistory:[];
 aiDraft=typeof d.aiDraft==="string"?d.aiDraft:"";
 setVal("aiReturnedDraft",aiDraft);
 setVal("aiPrompt","");
