@@ -297,7 +297,23 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div class="card">
 <h2>8. Central Annex Registry</h2>
 <p class="small">Register each document once. Annex labels are permanent and are not automatically reassigned when another annex is removed. Internal fact and argument references will not appear in the exported pleading.</p>
-<div id="annexList"></div><div id="credibilityAnalyzer" class="record"><h3>Evidence and Testimonial Credibility Analyzer — Consolidated Review</h3><p class="small notice">Consolidates the annex-level assessments below. It does not assign credibility scores or decide whether a witness is truthful. Distinguish firsthand knowledge, hearsay, perception, memory, consistency, interest, corroboration and documentary authenticity.</p><div class="actions"><button type="button" class="primary" onclick="runEvidenceCredibilityReview()">Run Consolidated Review</button><button type="button" class="secondary" onclick="copyEvidenceCredibilityReview()">Copy Review</button><button type="button" class="secondary" onclick="exportEvidenceCredibilityReview()">Export JSON</button></div><div id="credibilitySummary" class="notice small">Complete the annex-level evidence and testimonial fields, then run the consolidated review.</div><div id="credibilityResults"></div><label>Consolidated evidence / testimonial review report</label><textarea id="credibilityOutput" rows="12" readonly></textarea></div>
+<div id="annexList"></div><div id="witnessWorkspace" class="record"><h3>Witness Examination and Affidavit Consistency Workspace</h3><p class="small notice">Record and compare witness statements without assigning truthfulness scores. A difference between accounts is a matter for contextual review, not automatic proof of dishonesty. Preserve exact quotations and source references; distinguish affidavit content from the witness's personal knowledge.</p>
+<label>Witness name (consistent spelling for comparison)</label><input id="witName" placeholder="Full name as appearing in statement">
+<label>Affidavit / statement date</label><input id="witDate" type="date">
+<label>Source annex</label><select id="witAnnex"><option value="">Select source annex (optional)</option></select>
+<label>Statement / paragraph reference</label><input id="witReference" placeholder="e.g. Affidavit ¶¶ 4–6; page 2">
+<label>Exact material statement or concise faithful extract</label><textarea id="witStatement" rows="3" placeholder="Preserve quotation marks only for verbatim text. Identify paraphrases as summaries."></textarea>
+<label>Material proposition the statement is offered to establish</label><textarea id="witProposition" rows="2"></textarea>
+<label>Personal knowledge and source of information</label><textarea id="witKnowledge" rows="2" placeholder="Firsthand perception, information from another person, document reviewed, assumption or inference."></textarea>
+<label>Consistency with prior statements / contemporaneous records</label><textarea id="witConsistency" rows="3" placeholder="Identify the prior statement or record, exact reference, and whether consistent, qualified or different."></textarea>
+<label>Material discrepancy / contradiction and possible explanation</label><textarea id="witDiscrepancy" rows="3" placeholder="Compare exact passages, dates and context. Include innocent explanations and whether the difference is material."></textarea>
+<label>Corroborating or contrary evidence</label><textarea id="witCorroboration" rows="3" placeholder="Identify independent records, witnesses, physical evidence, metadata or official documents and exact references."></textarea>
+<label>Affidavit execution / authentication issues</label><textarea id="witExecution" rows="2" placeholder="Signature, oath/jurat, notarial details, identity, original/copy, completeness, language/interpretation, voluntariness or other applicable requirements."></textarea>
+<label>Neutral clarification / examination questions</label><textarea id="witQuestions" rows="3" placeholder="Questions on source of knowledge, chronology, perception, memory, exact wording, inconsistencies and corroboration."></textarea>
+<label>Reviewer notes / unresolved issues</label><textarea id="witNotes" rows="2"></textarea>
+<div class="actions"><button type="button" class="primary" onclick="addWitnessReview()">Add Witness Statement</button><button type="button" class="secondary" onclick="analyzeWitnessReviews()">Compare and Analyze Statements</button><button type="button" class="secondary" onclick="copyWitnessReview()">Copy Review</button><button type="button" class="secondary" onclick="exportWitnessReview()">Export JSON</button></div>
+<div id="witnessSummary" class="notice small">No witness statement review has been run.</div><div id="witnessList"></div><label>Witness comparison and examination report</label><textarea id="witnessOutput" rows="14" readonly></textarea></div>
+<div id="credibilityAnalyzer" class="record"><h3>Evidence and Testimonial Credibility Analyzer — Consolidated Review</h3><p class="small notice">Consolidates the annex-level assessments below. It does not assign credibility scores or decide whether a witness is truthful. Distinguish firsthand knowledge, hearsay, perception, memory, consistency, interest, corroboration and documentary authenticity.</p><div class="actions"><button type="button" class="primary" onclick="runEvidenceCredibilityReview()">Run Consolidated Review</button><button type="button" class="secondary" onclick="copyEvidenceCredibilityReview()">Copy Review</button><button type="button" class="secondary" onclick="exportEvidenceCredibilityReview()">Export JSON</button></div><div id="credibilitySummary" class="notice small">Complete the annex-level evidence and testimonial fields, then run the consolidated review.</div><div id="credibilityResults"></div><label>Consolidated evidence / testimonial review report</label><textarea id="credibilityOutput" rows="12" readonly></textarea></div>
 <hr>
 <h3>Register New Annex</h3>
 <label>Document Title / Description</label>
@@ -778,6 +794,7 @@ let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
 let chronologyReviews=[];
 let causationReviews=[];
+let witnessReviews=[];
 let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
@@ -908,7 +925,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];witnessReviews=[];
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -965,6 +982,7 @@ learningJournal,
 contradictionReviews,
 chronologyReviews,
 causationReviews,
+witnessReviews,
 composerDraft:val("composerDraft"),
 composerOptions,
 draftVersions,
@@ -1048,6 +1066,7 @@ learningJournal=Array.isArray(d.learningJournal)?d.learningJournal:[];
 contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReviews:[];
 chronologyReviews=Array.isArray(d.chronologyReviews)?d.chronologyReviews:[];
 causationReviews=Array.isArray(d.causationReviews)?d.causationReviews:[];
+witnessReviews=Array.isArray(d.witnessReviews)?d.witnessReviews:[];
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
@@ -1195,8 +1214,39 @@ window.pldaCausationReport={created:new Date().toISOString(),entries:causationRe
 function copyCausationAnalysis(){if(!window.pldaCausationReport)runCausationAnalysis();copyString(val("causationOutput"));}
 function exportCausationAnalysis(){if(!window.pldaCausationReport)runCausationAnalysis();downloadBlob(new Blob([JSON.stringify(window.pldaCausationReport,null,2)],{type:"application/json"}),"PLDA_Causation_Damage_Consequence_Review.json");}
 
+
+function renderWitnessReviews(){
+const sel=el("witAnnex");if(sel){const prior=sel.value;sel.innerHTML='<option value="">Select source annex (optional)</option>'+annexes.map(a=>'<option value="'+esc(a.id)+'">ANNEX "'+esc(a.label)+'" — '+esc(a.title)+'</option>').join("");if(annexes.some(a=>String(a.id)===String(prior)))sel.value=prior;}
+const box=el("witnessList");if(!box)return;
+box.innerHTML=witnessReviews.map((w,i)=>'<div class="record"><strong>'+esc(w.name||"Unnamed witness")+'</strong><p class="small">Date: '+esc(w.date||"Not stated")+' · Source: '+esc(annexes.find(a=>String(a.id)===String(w.annexId))?.label||w.reference||"Not linked")+'</p><p><b>Statement:</b> '+esc(w.statement||"Not recorded")+'</p><p><b>Proposition:</b> '+esc(w.proposition||"Not stated")+'</p><p><b>Discrepancy:</b> '+esc(w.discrepancy||"Not assessed")+'</p><div class="actions"><button type="button" class="secondary" onclick="editWitnessReview('+i+')">Edit</button><button type="button" class="danger" onclick="removeWitnessReview('+i+')">Remove</button></div></div>').join("")||'<p class="small">No witness statements registered.</p>';
+}
+function clearWitnessForm(){["witName","witDate","witReference","witStatement","witProposition","witKnowledge","witConsistency","witDiscrepancy","witCorroboration","witExecution","witQuestions","witNotes"].forEach(k=>setVal(k,""));setVal("witAnnex","");}
+function addWitnessReview(){
+const name=val("witName").trim(),statement=val("witStatement").trim();if(!name||!statement){alert("Enter the witness name and material statement.");return;}
+witnessReviews.push({id:uid(),name,date:val("witDate"),annexId:val("witAnnex"),reference:val("witReference"),statement,proposition:val("witProposition"),knowledge:val("witKnowledge"),consistency:val("witConsistency"),discrepancy:val("witDiscrepancy"),corroboration:val("witCorroboration"),execution:val("witExecution"),questions:val("witQuestions"),notes:val("witNotes")});clearWitnessForm();renderWitnessReviews();
+}
+function editWitnessReview(i){
+const w=witnessReviews[i];if(!w)return;const map=[["name","Witness name"],["date","Statement date"],["reference","Statement / paragraph reference"],["statement","Material statement"],["proposition","Proposition"],["knowledge","Personal knowledge"],["consistency","Consistency with other records"],["discrepancy","Discrepancy / explanation"],["corroboration","Corroborating / contrary evidence"],["execution","Execution / authentication"],["questions","Examination questions"],["notes","Reviewer notes"]];
+for(const [k,label] of map){const v=prompt(label,w[k]||"");if(v===null)return;w[k]=v;}const a=prompt("Source annex label (exact; blank to unlink)",annexes.find(x=>String(x.id)===String(w.annexId))?.label||"");if(a===null)return;const found=annexes.find(x=>String(x.label).toLowerCase()===a.trim().toLowerCase());w.annexId=found?found.id:"";renderWitnessReviews();
+}
+function removeWitnessReview(i){if(!confirm("Remove this witness statement review?"))return;witnessReviews.splice(i,1);renderWitnessReviews();}
+function analyzeWitnessReviews(){
+const groups={};witnessReviews.forEach(w=>{const k=(w.name||"").trim().toLowerCase()||"unnamed";(groups[k]||(groups[k]=[])).push(w);});
+const out=["PLDA — WITNESS EXAMINATION AND AFFIDAVIT CONSISTENCY REVIEW","Case: "+(val("title")||"Not specified"),"Statements recorded: "+witnessReviews.length,"","This report organizes user-entered material. It does not independently read or compare original affidavits, determine truthfulness, establish admissibility or prove a contradiction.",""];
+Object.keys(groups).forEach(k=>{const list=groups[k];out.push("WITNESS: "+(list[0].name||"Unnamed"));list.forEach((w,i)=>{const a=annexes.find(x=>String(x.id)===String(w.annexId));out.push("Statement record "+(i+1)+": "+(w.date||"Undated")+" | "+(a?('ANNEX "'+a.label+'"'):w.reference||"Source not linked"),"Reference: "+(w.reference||"Not stated"),"Statement: "+w.statement,"Proposition: "+(w.proposition||"Not stated"),"Personal knowledge: "+(w.knowledge||"Not assessed"),"Consistency comparison: "+(w.consistency||"Not assessed"),"Discrepancy / explanation: "+(w.discrepancy||"Not assessed"),"Corroboration / contrary evidence: "+(w.corroboration||"Not identified"),"Execution / authentication: "+(w.execution||"Not assessed"),"Clarification questions: "+(w.questions||"Not prepared"),"Reviewer notes: "+(w.notes||"None"),"");});
+if(list.length>1)out.push("COMPARISON PROMPT: Multiple statements are recorded for this witness. Compare the original texts side by side, identify exact differing passages, dates, context and materiality; do not infer fabrication or dishonesty from difference alone.","");
+});
+const missing=[];witnessReviews.forEach((w,i)=>{if(!w.annexId&&!w.reference)missing.push("Statement "+(i+1)+" ("+w.name+"): source annex or precise reference missing.");if(!w.knowledge)missing.push("Statement "+(i+1)+" ("+w.name+"): basis of personal knowledge not assessed.");if(!w.consistency)missing.push("Statement "+(i+1)+" ("+w.name+"): comparison with prior statements / records not addressed.");if(!w.corroboration)missing.push("Statement "+(i+1)+" ("+w.name+"): corroborating or contrary evidence not identified.");if(!w.execution)missing.push("Statement "+(i+1)+" ("+w.name+"): execution / authentication not assessed.");if(!w.questions)missing.push("Statement "+(i+1)+" ("+w.name+"): clarification questions not prepared.");});
+out.push("COVERAGE GAPS",...(missing.map((x,i)=>(i+1)+". "+x)), "", "NEUTRAL EXAMINATION QUESTIONS","1. What exact proposition is this witness competent to establish?","2. Which statements are based on personal knowledge, and which derive from another person, document, assumption or inference?","3. What were the witness's opportunity, conditions and capacity to perceive, identify and remember the event?","4. Do prior statements or contemporaneous records differ? Compare exact wording, date, context and materiality; seek a fair explanation.","5. What independent corroboration or contrary evidence exists, and can its source and custodian be established?","6. Was the affidavit properly executed, sworn and authenticated under the rules applicable to this proceeding? Was interpretation or translation needed?","7. Does the statement contain conclusions, hearsay, speculation or legal characterizations beyond the witness's competence?","8. What questions are necessary to clarify ambiguity without suggesting an answer?","9. What facts does the statement not establish, including intent, receipt, causation or another person's personal participation?","10. What further original document, witness, certification or record should be obtained?","","CAUTION","This is a preparation and comparison aid. It does not substitute for reviewing original statements, applying the current Rules on Evidence and the rules of the particular proceeding, or conducting examination by a competent person.");
+const report=out.join("\n");setVal("witnessOutput",report);el("witnessSummary").textContent=witnessReviews.length+" statement record(s) organized; "+missing.length+" review gap(s) flagged. No truthfulness score or automatic contradiction finding.";
+window.pldaWitnessReview={created:new Date().toISOString(),caseId:currentId,entries:witnessReviews,report};
+}
+function copyWitnessReview(){if(!window.pldaWitnessReview)analyzeWitnessReviews();copyString(val("witnessOutput"));}
+function exportWitnessReview(){if(!window.pldaWitnessReview)analyzeWitnessReviews();downloadBlob(new Blob([JSON.stringify(window.pldaWitnessReview,null,2)],{type:"application/json"}),"PLDA_Witness_Examination_Consistency_Review.json");}
+
 function renderAll(){
 renderChronologyReviews();
+renderWitnessReviews();
 renderCausationReviews();
 researchGapIssueList();
 refreshPleadingStressScope();
