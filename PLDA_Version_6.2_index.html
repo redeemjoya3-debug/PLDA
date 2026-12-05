@@ -589,6 +589,21 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div class="grid"><div><label>Proceeding / filing category</label><select id="filingCategory" onchange="filingReadiness.category=this.value"><option value="">Select category</option><option>Ombudsman administrative complaint</option><option>Administrative complaint / position paper</option><option>RTC / first-level court civil pleading</option><option>Criminal complaint / counter-affidavit</option><option>NCIP / IPRA proceeding</option><option>Petition / appeal / special proceeding</option><option>Other / not yet determined</option></select></div><div><label>Applicable rules / filing instructions checked</label><input id="filingRuleSource" placeholder="Rule, circular, official checklist and date checked" onchange="filingReadiness.ruleSource=this.value"></div></div>
 <div class="actions"><button class="primary" type="button" onclick="runFilingReadiness()">Assess Filing Readiness</button><button class="secondary" type="button" onclick="copyFilingReadiness()">Copy Readiness Report</button><button class="secondary" type="button" onclick="exportFilingReadiness()">Export Report (.json)</button></div>
 <div id="filingReadinessItems"></div><div id="filingReadinessSummary" class="notice small">Assess each item below. Mark “Not applicable” only after checking the rules governing this proceeding.</div>
+
+<hr><h3>Legal Skills Development Journal</h3>
+<p class="small notice">Record what you learned while researching, drafting and reviewing this case. The journal is intended to support deliberate practice—not to grade the user or automatically determine legal competence. Record your own reasoning, including uncertainty and mistakes corrected.</p>
+<div class="grid">
+<div><label>Learning area</label><select id="ljCategory"><option>Legal research / source verification</option><option>Statutory interpretation</option><option>Jurisprudence / case treatment</option><option>Elements and evidentiary analysis</option><option>Facts and chronology</option><option>Respondent-specific accountability</option><option>Procedural rules / jurisdiction</option><option>Argument construction / rebuttal</option><option>Pleading form and drafting</option><option>Other</option></select></div>
+<div><label>Related audit finding (optional)</label><select id="ljFinding"><option value="">Not linked to an audit finding</option></select></div>
+</div>
+<label>What was the issue or challenge?</label><textarea id="ljChallenge" rows="2" placeholder="Identify the legal or drafting difficulty."></textarea>
+<label>My original understanding or approach</label><textarea id="ljOriginal" rows="3" placeholder="What did I initially think, argue or prepare?"></textarea>
+<label>What did I discover, verify or correct?</label><textarea id="ljDiscovery" rows="3" placeholder="Record the authority, evidence, feedback or reasoning that changed or confirmed your view."></textarea>
+<label>Lesson learned / principle to remember</label><textarea id="ljLesson" rows="3" placeholder="State the practical lesson in your own words."></textarea>
+<label>Next application / action</label><textarea id="ljNext" rows="2" placeholder="How will I apply this in the next draft or research task?"></textarea>
+<div class="actions"><button class="primary" type="button" onclick="addLearningEntry()">Save Learning Entry</button><button class="secondary" type="button" onclick="clearLearningEntryForm()">Clear Form</button><button class="secondary" type="button" onclick="copyLearningJournal()">Copy Journal</button><button class="secondary" type="button" onclick="exportLearningJournal()">Export Journal (.json)</button></div>
+<div id="learningJournalSummary" class="notice small">No learning entries recorded yet.</div><div id="learningJournalList"></div>
+<p class="small">Entries are saved with the case when you select Save Case. They are not shared with other cases and do not train an AI model. Keep sensitive or privileged information out of notes unless necessary and appropriately protected.</p>
 <hr><h3>Contradiction, Inconsistency &amp; Credibility Review</h3>
 <p class="small notice">This module records apparent conflicts for human examination. Differences may have innocent explanations, reflect different reference dates, or arise from incomplete records. An inconsistency alone does not establish falsity, dishonesty or lack of credibility.</p>
 <div class="grid">
@@ -700,6 +715,7 @@ let composerDraft="";
 let composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 let draftVersions=[];
 let versionDiffLast=[];
+let learningJournal=[];
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -823,7 +839,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};contradictionReviews=[];
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -876,6 +892,7 @@ auditFindings,
 auditHistory,
 proceduralReview,
 filingReadiness,
+learningJournal,
 contradictionReviews,
 composerDraft:val("composerDraft"),
 composerOptions,
@@ -956,6 +973,7 @@ auditFindings=Array.isArray(d.auditFindings)?d.auditFindings:[];
 auditHistory=Array.isArray(d.auditHistory)?d.auditHistory:[];
 proceduralReview=d.proceduralReview&&typeof d.proceduralReview==="object"?{...d.proceduralReview}:{};
 filingReadiness=d.filingReadiness&&typeof d.filingReadiness==="object"?JSON.parse(JSON.stringify(d.filingReadiness)):{};
+learningJournal=Array.isArray(d.learningJournal)?d.learningJournal:[];
 contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReviews:[];
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
@@ -2324,6 +2342,27 @@ copyString(drafts);
 
 
 let filingReadiness={};
+
+function clearLearningEntryForm(){["ljChallenge","ljOriginal","ljDiscovery","ljLesson","ljNext"].forEach(id=>setVal(id,""));setVal("ljCategory","Legal research / source verification");setVal("ljFinding","");}
+function renderLearningJournal(){
+const sel=el("ljFinding");if(sel){const old=sel.value;sel.innerHTML='<option value="">Not linked to an audit finding</option>'+auditFindings.map(f=>'<option value="'+esc(f.key)+'">'+esc(f.title||f.key)+'</option>').join("");if(auditFindings.some(f=>f.key===old))sel.value=old;}
+const host=el("learningJournalList");if(!host)return;
+const summary=el("learningJournalSummary");if(summary)summary.textContent=learningJournal.length+" learning entr"+(learningJournal.length===1?"y":"ies")+" recorded for this case.";
+host.innerHTML=learningJournal.length?learningJournal.slice().reverse().map((e,ri)=>{const idx=learningJournal.length-1-ri;return '<div class="record"><strong>'+esc(e.category||"Learning entry")+'</strong><p class="small">'+esc(e.created||"Date not recorded")+(e.findingTitle?" · Linked finding: "+esc(e.findingTitle):"")+'</p><p><strong>Challenge</strong><br>'+esc(e.challenge||"Not recorded")+'</p><p><strong>Original understanding</strong><br>'+esc(e.original||"Not recorded")+'</p><p><strong>Discovery / correction</strong><br>'+esc(e.discovery||"Not recorded")+'</p><p><strong>Lesson learned</strong><br>'+esc(e.lesson||"Not recorded")+'</p><p><strong>Next application</strong><br>'+esc(e.next||"Not recorded")+'</p><button class="danger" type="button" onclick="deleteLearningEntry('+idx+')">Delete entry</button></div>';}).join(""):'<p class="small">No learning entries recorded yet.</p>';
+}
+function addLearningEntry(){
+const challenge=val("ljChallenge").trim(),original=val("ljOriginal").trim(),discovery=val("ljDiscovery").trim(),lesson=val("ljLesson").trim(),next=val("ljNext").trim();
+if(!challenge||(!discovery&&!lesson)){alert("Record the challenge and at least what you discovered or the lesson learned.");return;}
+const key=val("ljFinding"),finding=auditFindings.find(f=>f.key===key);
+learningJournal.push({id:uid(),created:new Date().toISOString(),category:val("ljCategory"),findingKey:key||"",findingTitle:finding?finding.title||finding.key:"",challenge,original,discovery,lesson,next});
+clearLearningEntryForm();renderLearningJournal();
+if(el("saveStatus"))el("saveStatus").textContent="Learning entry added. Save the case to retain it.";
+}
+function deleteLearningEntry(i){if(!learningJournal[i])return;if(!confirm("Delete this learning journal entry?"))return;learningJournal.splice(i,1);renderLearningJournal();if(el("saveStatus"))el("saveStatus").textContent="Learning entry deleted from the current workspace. Save the case to retain the change.";}
+function learningJournalReport(){return {title:"PLDA Legal Skills Development Journal",generated:new Date().toISOString(),caseTitle:val("title"),entries:learningJournal.map(e=>({...e})),caution:"User-authored reflective notes. Entries are not legal findings, professional evaluations or verified statements of law."};}
+function copyLearningJournal(){const r=learningJournalReport();const lines=[r.title,"Case: "+(r.caseTitle||"Not recorded"),...r.entries.map(e=>"\n"+e.created+" — "+e.category+"\nChallenge: "+e.challenge+"\nOriginal understanding: "+(e.original||"Not recorded")+"\nDiscovery: "+(e.discovery||"Not recorded")+"\nLesson: "+(e.lesson||"Not recorded")+"\nNext application: "+(e.next||"Not recorded"))];copyString(lines.join("\n"));}
+function exportLearningJournal(){const r=learningJournalReport();downloadBlob(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}),"PLDA_Legal_Skills_Development_Journal.json");}
+
 const filingChecklist=[
 ["caption","Pleading identity and caption","Correct forum, case title, party names, designations and case number (if assigned)","Confirm the official caption and whether a case number already exists."],
 ["capacity","Pleading identity and caption","Capacity, authority and representative status of each party","Attach or identify proof of authority where required."],
