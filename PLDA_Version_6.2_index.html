@@ -955,6 +955,7 @@ laws=Array.isArray(d.laws)?d.laws:[];
 auditFindings=Array.isArray(d.auditFindings)?d.auditFindings:[];
 auditHistory=Array.isArray(d.auditHistory)?d.auditHistory:[];
 proceduralReview=d.proceduralReview&&typeof d.proceduralReview==="object"?{...d.proceduralReview}:{};
+filingReadiness=d.filingReadiness&&typeof d.filingReadiness==="object"?JSON.parse(JSON.stringify(d.filingReadiness)):{};
 contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReviews:[];
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
