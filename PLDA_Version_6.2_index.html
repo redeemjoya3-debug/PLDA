@@ -548,7 +548,26 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 </section>
 
-<section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div><div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
+<section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div>
+<hr><h3>Procedural &amp; Jurisdictional Compliance Auditor</h3>
+<p class="small notice">A structured issue-spotting checklist. The applicable forum, rules, exceptions and deadlines must be independently verified for the specific proceeding and filing date. A blank field is a research reminder, not proof of noncompliance.</p>
+<div class="grid">
+<div><label>Proposed forum / tribunal</label><input data-proc="forum" placeholder="e.g. Office of the Ombudsman, RTC, NCIP"></div>
+<div><label>Nature of proceeding / remedy</label><input data-proc="proceeding" placeholder="e.g. Administrative complaint"></div>
+<div><label>Basis of jurisdiction / authority</label><textarea data-proc="jurisdiction" rows="2" placeholder="Specific constitutional, statutory or rule-based basis; cite provision"></textarea></div>
+<div><label>Standing, capacity and authority to file</label><textarea data-proc="standing" rows="2" placeholder="Who may institute; personal interest, representation or authorization"></textarea></div>
+<div><label>Filing period / prescription / deadline</label><textarea data-proc="deadline" rows="2" placeholder="Applicable period, triggering event, computation and supporting source"></textarea></div>
+<div><label>Exhaustion of remedies / exceptions</label><textarea data-proc="exhaustion" rows="2" placeholder="Remedies pursued, status, or recognized exception and basis"></textarea></div>
+<div><label>Verification, certification and required form</label><textarea data-proc="verification" rows="2" placeholder="Required oath, verification, certification, signatures or format"></textarea></div>
+<div><label>Notice, service and proof of receipt</label><textarea data-proc="service" rows="2" placeholder="Who must be served, method, address, proof and applicable rule"></textarea></div>
+<div><label>Required attachments / supporting documents</label><textarea data-proc="attachments" rows="2" placeholder="Annexes, certifications, authorizations, records or prescribed forms"></textarea></div>
+<div><label>Related proceedings / forum shopping / other bars</label><textarea data-proc="parallel" rows="2" placeholder="Related cases, prior actions, election of remedies or disclosure requirements"></textarea></div>
+<div><label>Procedural research sources and verification date</label><textarea data-proc="sources" rows="2" placeholder="Official rule / statute / circular, source URL and date checked"></textarea></div>
+<div><label>Human assessment / unresolved procedural concerns</label><textarea data-proc="assessment" rows="2" placeholder="Your conclusion, uncertainties and further research needed"></textarea></div>
+</div>
+<div class="actions"><button class="primary" type="button" onclick="runProceduralAudit()">Run Procedural Review</button><button class="secondary" type="button" onclick="copyProceduralReview()">Copy Procedural Review</button><button class="secondary" type="button" onclick="clearProceduralReview()">Clear Procedural Review</button></div>
+<div id="proceduralAuditOutput"></div>
+<div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
 <div class="actions">
@@ -578,6 +597,7 @@ let aiDraft="";
 const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
+let proceduralReview={};
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -701,8 +721,9 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];
+auditFindings=[];auditHistory=[];proceduralReview={};
 nextAnnexNumber=1;
+clearProceduralReviewFields();
 aiDraft="";
 setVal("aiPrompt","");
 setVal("aiReturnedDraft","");
@@ -730,6 +751,7 @@ el("saveStatus").textContent="New case workspace.";
 }
 
 function collectCase(){
+syncProceduralReview();
 const d={};
 fields.forEach(x=>d[x]=val(x));
 
@@ -744,6 +766,7 @@ projectDetails,
 laws,
 auditFindings,
 auditHistory,
+proceduralReview,
 nextAnnexNumber,
 aiDraft:val("aiReturnedDraft"),
 updated:new Date().toISOString(),
@@ -818,6 +841,8 @@ projectDetails=[];
 laws=Array.isArray(d.laws)?d.laws:[];
 auditFindings=Array.isArray(d.auditFindings)?d.auditFindings:[];
 auditHistory=Array.isArray(d.auditHistory)?d.auditHistory:[];
+proceduralReview=d.proceduralReview&&typeof d.proceduralReview==="object"?{...d.proceduralReview}:{};
+renderProceduralReview();
 aiDraft=typeof d.aiDraft==="string"?d.aiDraft:"";
 setVal("aiReturnedDraft",aiDraft);
 setVal("aiPrompt","");
@@ -2134,6 +2159,44 @@ function copyCaseTheory(){
 const drafts=issues.map((x,i)=>"ISSUE "+(i+1)+"\n"+(x.caseTheoryDraft||"Not generated")).join("\n\n==============================\n\n");
 if(!issues.length){alert("Add at least one legal issue first.");return;}
 copyString(drafts);
+}
+
+
+const proceduralFields=["forum","proceeding","jurisdiction","standing","deadline","exhaustion","verification","service","attachments","parallel","sources","assessment"];
+function syncProceduralReview(){
+proceduralFields.forEach(k=>{const n=document.querySelector('[data-proc="'+k+'"]');if(n)proceduralReview[k]=n.value;});
+}
+function renderProceduralReview(){
+proceduralFields.forEach(k=>{const n=document.querySelector('[data-proc="'+k+'"]');if(n)n.value=proceduralReview[k]||"";});
+}
+function clearProceduralReviewFields(){proceduralFields.forEach(k=>{const n=document.querySelector('[data-proc="'+k+'"]');if(n)n.value="";});}
+function clearProceduralReview(){
+if(!confirm("Clear the procedural review fields and its latest output?"))return;
+proceduralReview={};clearProceduralReviewFields();
+const o=el("proceduralAuditOutput");if(o)o.innerHTML="";
+}
+function runProceduralAudit(){
+syncProceduralReview();
+const labels={forum:"Forum / tribunal",proceeding:"Nature of proceeding",jurisdiction:"Jurisdictional basis",standing:"Standing / capacity",deadline:"Filing period / prescription",exhaustion:"Exhaustion / exceptions",verification:"Verification / form",service:"Notice / service",attachments:"Required attachments",parallel:"Related proceedings / procedural bars",sources:"Research sources / verification date",assessment:"Human assessment"};
+const required=["forum","proceeding","jurisdiction","standing","deadline","exhaustion","verification","service","attachments","parallel","sources"];
+let html='<div class="record"><h3>Procedural Review Results</h3><p class="small">This is a completeness screen only. It does not determine jurisdiction, calculate a deadline, establish exhaustion, or certify compliance.</p>';
+let count=0;
+required.forEach(k=>{
+const v=(proceduralReview[k]||"").trim();
+if(v){count++;html+='<p><strong>Recorded — '+labels[k]+':</strong> '+esc(v)+'</p>';}
+else{html+='<p><strong>Research needed — '+labels[k]+':</strong> No assessment recorded. Identify the governing rule and determine whether this requirement applies.</p>';}
+});
+html+='<p><strong>Human assessment:</strong> '+esc(proceduralReview.assessment||"Not yet recorded")+'</p>';
+html+='<p class="small">Recorded '+count+' of '+required.length+' review areas. A completed field is not proof that the legal requirement has been correctly identified or satisfied.</p></div>';
+const out=el("proceduralAuditOutput");if(out)out.innerHTML=html;
+}
+function copyProceduralReview(){
+syncProceduralReview();
+const labels={forum:"Forum / tribunal",proceeding:"Nature of proceeding",jurisdiction:"Jurisdictional basis",standing:"Standing / capacity / authority",deadline:"Filing period / prescription / deadline",exhaustion:"Exhaustion / exceptions",verification:"Verification / required form",service:"Notice / service / proof of receipt",attachments:"Required attachments",parallel:"Related proceedings / procedural bars",sources:"Research sources / verification date",assessment:"Human assessment / unresolved concerns"};
+const out=["PROCEDURAL AND JURISDICTIONAL REVIEW"];
+proceduralFields.forEach(k=>out.push("\n"+labels[k]+"\n"+(proceduralReview[k]||"Not recorded")));
+out.push("\n\nCAUTION: This is a user-prepared issue-spotting record, not a legal determination or certification of procedural compliance.");
+if(typeof copyString==="function")copyString(out.join("\n"));
 }
 
 function buildCaseFindings(){
