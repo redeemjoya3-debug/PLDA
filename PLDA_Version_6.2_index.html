@@ -53,7 +53,9 @@ textarea.editor{min-height:260px;font-family:Arial,sans-serif;line-height:1.55}
 .filebox{border:1px dashed #9aadc2;padding:14px;border-radius:8px;background:#f8fafc}
 footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:9px}.card{padding:13px}}
-.template-section{margin:12px 0;padding:10px;border:1px solid #d7dce2;border-radius:8px}.template-section h3{margin:4px 0 8px}.template-entry{width:100%;box-sizing:border-box;font:inherit;line-height:1.45;min-height:82px;background:#fff}.rebuttal-panel{margin:16px 0;padding:14px;border:1px solid #c8d1dc;border-radius:9px;background:#f8fafc}.rebuttal-panel h4{margin:0 0 8px}.rebuttal-panel textarea{width:100%;box-sizing:border-box}</style>
+.template-section{margin:12px 0;padding:10px;border:1px solid #d7dce2;border-radius:8px}.template-section h3{margin:4px 0 8px}.template-entry{width:100%;box-sizing:border-box;font:inherit;line-height:1.45;min-height:82px;background:#fff}.rebuttal-panel{margin:16px 0;padding:14px;border:1px solid #c8d1dc;border-radius:9px;background:#f8fafc}.rebuttal-panel h4{margin:0 0 8px}.rebuttal-panel textarea{width:100%;box-sizing:border-box}
+.info-help-btn{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;padding:0;margin-left:8px;border-radius:50%;background:#e7edf4;color:#174b80;border:1px solid #b9c9da;font-weight:700;font-size:14px;vertical-align:middle;flex:0 0 auto}.info-help-btn:hover{background:#174b80;color:#fff}.plda-help-overlay{position:fixed;inset:0;background:#10243dcc;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}.plda-help-dialog{background:#fff;color:#202938;width:min(620px,100%);max-height:85vh;overflow:auto;border-radius:12px;padding:20px;box-shadow:0 15px 50px #0005}.plda-help-dialog h2{margin:0 40px 14px 0}.plda-help-dialog p{line-height:1.55;font-size:14px}.plda-help-dialog .help-close{float:right;background:#e7edf4;color:#17385e}.plda-help-section{padding:10px 12px;background:#f3f6fa;border-radius:7px;margin:10px 0}.plda-help-section strong{display:block;margin-bottom:4px}
+</style>
 </head>
 
 <body>
@@ -824,7 +826,11 @@ Philippine Legal Drafting Assistant<br>
 Local-first legal drafting and evidence management
 </footer>
 
-<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js">
+pldaAttachHelpButtons();
+const pldaHelpObserver=new MutationObserver(()=>pldaAttachHelpButtons());
+pldaHelpObserver.observe(document.body,{childList:true,subtree:true});
+</script>
 <script>
 "use strict";
 
@@ -1454,8 +1460,57 @@ function runMasterNarrativeAudit(){const a=buildMasterNarrativeAudit();el("maste
 function copyMasterNarrativeReport(){runMasterNarrativeAudit();copyString(el("masterNarrativeOutput").value);}
 function exportMasterNarrativeReport(){const a=buildMasterNarrativeAudit();downloadBlob(new Blob([JSON.stringify({caseTitle:val("title"),created:new Date().toISOString(),narrativeReview,report:a.text,findings:a.findings},null,2)],{type:"application/json"}),"PLDA_Master_Case_Narrative_Review.json");}
 
+
+function pldaHelpDescription(heading){
+const t=(heading||"").toLowerCase();
+const map=[
+[/case details|case information/,"Enter identifying information and procedural context for the matter.","Complete only information supported by records. Keep case numbers, party names, dates and forum details accurate."],
+[/suggested formal pleading|fillable pleading/,"Prepare a structured, editable pleading template based on the selected document profile.","Choose the correct document type, complete the caption and sections, and review the result against the rules of the actual forum."],
+[/respondent/,"Record each person's alleged conduct, official duty, knowledge, participation, evidence links and individual accountability theory.","Identify the particular act or omission and evidence attributable to each person; avoid collective or position-based accusations."],
+[/facts/,"Record material events in a clear, chronological and fact-focused manner, linking each fact to its source and supporting annex.","Separate personal knowledge, documentary fact, inference and allegation. Do not add facts merely to complete a narrative."],
+[/annex|evidence|document repository|traceability/,"Organize documentary and testimonial sources, preserve references, assess limitations and connect evidence to facts, legal elements and arguments.","A recorded document or passage is not automatically authentic, admissible, credible or conclusive. Check the original source."],
+[/argument|stress-test/,"Develop legal issues, governing rules, required elements, application to facts, evidence, contrary authorities, defenses and requested findings.","Verify statutes, rules and jurisprudence from reliable primary sources. A checklist is not a legal opinion."],
+[/ai assistant|writing assistant/,"Prepare structured instructions and drafting material for an external AI or writing workflow.","Review privacy before sharing information externally. Verify generated facts, quotations, authorities and conclusions."],
+[/document re-edit/,"Extract text from an existing document so you can review and revise it without silently overwriting the original.","Check extraction errors and formatting loss, especially in scanned, tabular or complex documents. Preserve the original."],
+[/document synthesizer|case distributor/,"Break an uploaded document into reviewable passages and suggest where each passage may belong in the case record.","Classifications are provisional. Review each passage, context and source reference before approving insertion."],
+[/case intelligence|progressive case file auditor/,"Review the recorded case as a whole and identify missing information, weak links, unresolved issues and areas requiring human attention.","Findings are prompts for review, not findings of fact, proof of liability or confirmation of legal sufficiency."],
+[/legal library|jurisprudence|authority|research/,"Organize legal authorities and research leads, capture doctrine and quotations, and record source and verification details.","Confirm official text, exact quotation, pinpoint citation and subsequent treatment before relying on an authority."],
+[/chronology/,"Record dated events, notices, knowledge, opportunities to act and responses to assess their sequence.","A chronology entry alone does not prove receipt, knowledge, duty, intent, neglect or causation."],
+[/credibility|witness|testimonial/,"Review testimonial source and limitations, personal knowledge, consistency, corroboration and questions requiring clarification.","This interface does not determine whether a witness is truthful or whether a statement is admissible."],
+[/comparison|cross-reference/,"Compare selected documents and record matching references, differing statements and issues requiring follow-up.","A difference is not automatically a contradiction, falsification or proof of dishonesty. Read each source in context."],
+[/filing readiness|pre-filing/,"Provide a final checklist of procedural, documentary, verification, service and filing matters for human confirmation.","It is not a certification that a pleading is ready or that a deadline, jurisdictional requirement or filing rule is satisfied."],
+[/learning journal|skills development/,"Record lessons learned during research and drafting, corrections made and intended future application.","These are personal learning notes, not verified legal authorities or automatic training of the application."],
+[/version history|draft comparison/,"Preserve draft snapshots and compare changes so you can review how a pleading developed.","A textual difference does not establish that a change is legally material or correct."],
+[/prayer|relief|remedy/,"Identify specific relief requested and connect it to pleaded facts, legal grounds and the proper respondent.","Do not request relief without checking that governing law and the forum authorize it."],
+[/project|regulatory/,"Record project, permit, agency and regulatory details relevant to the factual background.","Distinguish verified official records from information supplied by a party or witness."]
+];
+for(const row of map){if(row[0].test(t))return {purpose:row[1],use:row[2]};}
+return {purpose:"This interface helps organize, analyze or draft a particular part of the case record. Its entries may be used by other PLDA modules where the case record is shared.",use:"Enter accurate, source-supported information; review suggested links and outputs; and save the case after making changes."};
+}
+function pldaOpenHelp(heading){
+const prior=document.getElementById("pldaHelpOverlay");if(prior)prior.remove();
+const d=pldaHelpDescription(heading);
+const overlay=document.createElement("div");overlay.id="pldaHelpOverlay";overlay.className="plda-help-overlay";
+const dialog=document.createElement("div");dialog.className="plda-help-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
+const close=document.createElement("button");close.type="button";close.className="help-close";close.textContent="Close ✕";close.addEventListener("click",()=>overlay.remove());
+const h=document.createElement("h2");h.textContent=heading;
+function section(title,body){const box=document.createElement("div");box.className="plda-help-section";const strong=document.createElement("strong");strong.textContent=title;const span=document.createElement("span");span.textContent=body;box.append(strong,span);dialog.appendChild(box);}
+dialog.append(close,h);section("What this interface is for",d.purpose);section("How to use it",d.use);section("Important limitation","PLDA is an assistance and learning tool. It does not independently verify evidence, authenticate documents, certify legal authorities or replace the user's professional judgment. Verify material entries against original records and current primary legal sources.");
+const p=document.createElement("p");p.className="small";p.textContent="This information is an orientation guide, not a substitute for governing procedural rules or legal research.";dialog.appendChild(p);
+overlay.appendChild(dialog);document.body.appendChild(overlay);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+}
+function pldaAttachHelpButtons(root){
+(root||document).querySelectorAll(".panel h2,.panel h3,.card h2,.card h3,.record h3").forEach(h=>{
+if(h.querySelector(".info-help-btn"))return;
+const title=(h.textContent||"").trim();if(!title)return;
+const b=document.createElement("button");b.type="button";b.className="info-help-btn";b.textContent="i";b.title="Learn what this interface does";b.setAttribute("aria-label","Information about "+title);
+b.addEventListener("click",()=>pldaOpenHelp(title));h.appendChild(b);
+});
+}
+
 function renderAll(){
 renderAnalyzerPdfPanels();
+pldaAttachHelpButtons();
 renderChronologyReviews();
 renderWitnessReviews();
 renderMultiCompare();
