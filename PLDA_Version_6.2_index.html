@@ -1641,10 +1641,39 @@ h+=field("consequenceSought","Specific consequence / relief requested, if legall
 h+='<p class="small">Linked facts: '+esc((r.factIds||[]).map(id=>{let n=facts.findIndex(f=>f.id===id);return n>=0?"¶ "+(n+1):"";}).filter(Boolean).join(", ")||"None")+'</p>';
 h+='<p class="small">Linked annexes: '+esc((r.annexIds||[]).map(id=>annexes.find(a=>a.id===id)?.label).filter(Boolean).join(", ")||"None")+'</p>';
 h+='<p class="small">Linked legal issues: '+esc(issues.map((x,j)=>(x.respondentIds||[]).includes(r.id)?"Issue "+(j+1):"").filter(Boolean).join(", ")||"None")+'</p>';
+h+='<details class="evidence-assessment" open><summary><strong>Individual Liability and Administrative Offense Matrix</strong></summary><p class="small notice">Record each potentially applicable offense separately. Identify every legal element and evidence specific to this respondent. Do not treat an allegation, position or association as proof of an offense.</p><div id="respondentOffenseMatrix'+i+'">'+renderRespondentOffenseMatrix(i)+'</div><button type="button" class="secondary" onclick="addRespondentOffense('+i+')">Add offense / liability theory</button><button type="button" class="secondary" onclick="copyRespondentOffenseMatrix('+i+')">Copy offense matrix</button></details>';
 h+='<div class="actions"><button type="button" class="secondary" onclick="auditRespondent('+i+')">Check Individual Accountability</button><button type="button" class="secondary" onclick="copyRespondentMatrix('+i+')">Copy Accountability Matrix</button></div><div id="respondentAudit'+i+'" class="small" aria-live="polite"></div>';
 h+='<button class="secondary" onclick="editRespondent('+i+')">Edit identity / designation</button><button class="danger" onclick="removeRespondent('+i+')">Remove</button></div>';return h;
 }).join("")||'<p class="small">No respondents registered.</p>';
 el("respondentList").querySelectorAll("[data-rk]").forEach(input=>input.addEventListener("input",()=>{const r=respondents[Number(input.dataset.ri)];if(r)r[input.dataset.rk]=input.value;}));
+el("respondentList").querySelectorAll("[data-ro]").forEach(input=>input.addEventListener("input",()=>{const r=respondents[Number(input.dataset.ri)],o=r&&r.offenseEntries&&r.offenseEntries[Number(input.dataset.oi)];if(o)o[input.dataset.ro]=input.value;}));
+}
+function renderRespondentOffenseMatrix(i){
+const r=respondents[i];if(!r)return "";
+r.offenseEntries=Array.isArray(r.offenseEntries)?r.offenseEntries:[];
+return r.offenseEntries.map((o,j)=>{
+const field=(k,l,ph)=>'<label>'+l+'</label><textarea rows="2" data-ro="'+k+'" data-ri="'+i+'" data-oi="'+j+'" placeholder="'+esc(ph||"")+'">'+esc(o[k]||"")+'</textarea>';
+return '<div class="record"><strong>Potential Offense / Theory No. '+(j+1)+'</strong>'+field("offense","Offense / administrative charge or theory","Use the exact legal name only after checking the governing issuance.")+field("provision","Specific law, rule, section and elements","Cite the exact provision and official source.")+field("elements","Elements / propositions that must be established","List each element separately, numbered. Include mental state or duty where required.")+field("elementEvidence","Evidence for each element","For every element, identify specific facts, annexes, witness and paragraph/page. Mark missing proof.")+field("respondentAct","Respondent-specific act, omission, knowledge and causation","Explain the personal connection; distinguish direct participation from supervisory position.")+field("standard","Applicable burden / standard of proof and source","Identify the governing administrative or other proceeding and source; do not assume one standard applies universally.")+field("defenses","Potential defenses, explanations and contrary evidence","Include good faith, authority, lack of notice, impossibility, delegation, absence of elements or contrary records as relevant.")+field("response","Potential rebuttal and supporting authority","Address only defenses supported by the record or reasonably foreseeable; identify research gaps.")+field("sanction","Potential consequence / sanction and legal basis","Do not assume penalty or aggravating/mitigating circumstance without authority and proof.")+field("assessment","Human assessment / unresolved research and proof gaps","Provisional assessment only. Record what must be verified before alleging the charge.")+'<button type="button" class="danger" onclick="removeRespondentOffense('+i+','+j+')">Remove this entry</button></div>';
+}).join("")||'<p class="small">No separate offense or liability theory recorded yet.</p>';
+}
+function addRespondentOffense(i){
+const r=respondents[i];if(!r)return;
+r.offenseEntries=Array.isArray(r.offenseEntries)?r.offenseEntries:[];
+r.offenseEntries.push({offense:"",provision:"",elements:"",elementEvidence:"",respondentAct:"",standard:"",defenses:"",response:"",sanction:"",assessment:""});
+const box=el("respondentOffenseMatrix"+i);if(box)box.innerHTML=renderRespondentOffenseMatrix(i);
+}
+function removeRespondentOffense(i,j){
+const r=respondents[i];if(!r||!Array.isArray(r.offenseEntries))return;
+if(!confirm("Remove this offense entry?"))return;
+r.offenseEntries.splice(j,1);const box=el("respondentOffenseMatrix"+i);if(box)box.innerHTML=renderRespondentOffenseMatrix(i);
+}
+function copyRespondentOffenseMatrix(i){
+const r=respondents[i];if(!r)return;
+const entries=Array.isArray(r.offenseEntries)?r.offenseEntries:[];
+const out=["INDIVIDUAL RESPONDENT LIABILITY / ADMINISTRATIVE OFFENSE MATRIX","Respondent: "+r.name,"Position / Office: "+[r.position,r.office].filter(Boolean).join(" / ")];
+entries.forEach((o,j)=>{out.push("","OFFENSE / THEORY "+(j+1));["offense","provision","elements","elementEvidence","respondentAct","standard","defenses","response","sanction","assessment"].forEach(k=>out.push(k.toUpperCase()+": "+(o[k]||"Not assessed")));});
+out.push("","CAUTION: This matrix is an allegation-development and research aid, not a finding of liability. Verify the exact offense, every element, applicable standard, authority, evidence and defenses.");
+copyString(out.join("\n"));
 }
 function auditRespondent(i){
 const r=respondents[i];if(!r)return;
