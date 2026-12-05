@@ -475,7 +475,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div class="filebox">
 <label for="synthUpload">Upload source Word document (.docx)</label>
 <input id="synthUpload" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="loadSynthDocument(event)">
-<p class="small">Text extraction uses Mammoth.js. Tables and complex document structures may not be represented in the extracted text. PDF and legacy .doc files are not supported in this first release.</p>
+<p class="small">Word text extraction uses Mammoth.js. Tables and complex structures may not be fully represented. Use the PDF upload above for text-based PDFs; scanned/image-only PDFs require OCR. Legacy .doc files are not supported.</p>
 </div>
 <p id="synthStatus" class="status">No source document loaded.</p>
 <label>Source document title</label><input id="synthTitle" placeholder="Original filename or document description">
@@ -1804,6 +1804,8 @@ ${val("instructions")||"None entered."}
 REQUIRED OUTPUT
 Prepare a coherent legal argument suitable for careful review and possible inclusion in a Philippine legal pleading. Use a clear heading and connected paragraphs. Explain the relationship between the legal duty, the respondent's specific act or omission, the supporting evidence and the legal consequence. Cite only authorities supplied above. Do not manufacture missing citations. End with a concise conclusion, followed by a separate heading "Points Requiring Verification" identifying missing facts, uncertain authorities, and evidentiary gaps. If the record does not support a proposed conclusion, say so plainly.`;
 
+const pdfSource=val("pdfText_ai").trim();
+if(pdfSource)prompt+="\n\nADDITIONAL PDF SOURCE TEXT — EXTRACTED, NOT INDEPENDENTLY VERIFIED\n"+pdfSource+"\n\nCheck every quotation and page reference against the original PDF. Do not infer authenticity, admissibility or legal effect from extraction alone.";
 setVal("aiPrompt",prompt);
 if(el("aiSaveStatus"))el("aiSaveStatus").textContent="Prompt generated. Review the information and remove sensitive details before copying it to ChatGPT.";
 }
@@ -2597,7 +2599,6 @@ add("No legal issues have been entered.");
 /* V. INDIVIDUAL ACCOUNTABILITY */
 
 head("V. INDIVIDUAL ACCOUNTABILITY");
-if(reliefAnalysis.output||reliefAnalysis.reliefs){add("MASTER THEORY-TO-PRAYER RELIEF SUFFICIENCY REVIEW",{bold:true});body(reliefAnalysis.output||reliefSufficiencyText());}
 if(caseTheory.core||caseTheory.elements||caseTheory.liability){add("CASE THEORY / THEORY OF LIABILITY",{bold:true});body(caseTheory.draft||caseTheoryText());}
 
 
@@ -2630,6 +2631,7 @@ add("Related documentary references: "+refs.join(", "));
 
 head("VI. PRAYER");
 body(val("reliefs"));
+if(reliefAnalysis.output||reliefAnalysis.reliefs){add("MASTER THEORY-TO-PRAYER RELIEF SUFFICIENCY REVIEW",{bold:true});body(reliefAnalysis.output||reliefSufficiencyText());}
 
 head("VII. VERIFICATION AND CERTIFICATION");
 add("[Insert the verification and certification wording applicable to this pleading and confirm the current filing requirements before execution.]");
