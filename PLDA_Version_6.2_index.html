@@ -297,7 +297,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div class="card">
 <h2>8. Central Annex Registry</h2>
 <p class="small">Register each document once. Annex labels are permanent and are not automatically reassigned when another annex is removed. Internal fact and argument references will not appear in the exported pleading.</p>
-<div id="annexList"></div>
+<div id="annexList"></div><div id="credibilityAnalyzer" class="record"><h3>Evidence and Testimonial Credibility Analyzer — Consolidated Review</h3><p class="small notice">Consolidates the annex-level assessments below. It does not assign credibility scores or decide whether a witness is truthful. Distinguish firsthand knowledge, hearsay, perception, memory, consistency, interest, corroboration and documentary authenticity.</p><div class="actions"><button type="button" class="primary" onclick="runEvidenceCredibilityReview()">Run Consolidated Review</button><button type="button" class="secondary" onclick="copyEvidenceCredibilityReview()">Copy Review</button><button type="button" class="secondary" onclick="exportEvidenceCredibilityReview()">Export JSON</button></div><div id="credibilitySummary" class="notice small">Complete the annex-level evidence and testimonial fields, then run the consolidated review.</div><div id="credibilityResults"></div><label>Consolidated evidence / testimonial review report</label><textarea id="credibilityOutput" rows="12" readonly></textarea></div>
 <hr>
 <h3>Register New Annex</h3>
 <label>Document Title / Description</label>
@@ -1424,6 +1424,48 @@ h+='<button class="secondary" onclick="editAnnex('+i+')">Edit annex details</but
 }).join("")||'<p class="small">No annexes registered.</p>';
 box.querySelectorAll("[data-ak]").forEach(input=>input.addEventListener(input.tagName==="SELECT"?"change":"input",()=>{const a=annexes[Number(input.dataset.ai)];if(a)a[input.dataset.ak]=input.value;}));
 }
+function runEvidenceCredibilityReview(){
+const findings=[],rows=[];
+annexes.forEach((a,i)=>{
+const testimonial=!![a.testimonialType,a.personalKnowledge,a.opportunityObserve,a.consistency,a.biasInterest,a.corroboration,a.testimonialLimits,a.crossQuestions].some(v=>String(v||"").trim());
+const checks=[
+["Proposition linked to fact or issue",!!(a.proposition||"").trim()],
+["Authenticity / source addressed",!!(a.authenticity||"").trim()],
+["Custody / completeness addressed",!!(a.custody||"").trim()],
+["Limitations identified",!!(a.limitations||"").trim()],
+["Contrary evidence considered",!!(a.counterEvidence||"").trim()],
+["Follow-up verification identified",!!(a.followUp||"").trim()]
+];
+if(testimonial){
+checks.push(["Personal knowledge and hearsay distinguished",!!(a.personalKnowledge||"").trim()],["Opportunity to perceive considered",!!(a.opportunityObserve||"").trim()],["Consistency and discrepancies reviewed",!!(a.consistency||"").trim()],["Bias / interest / relationship considered",!!(a.biasInterest||"").trim()],["Corroboration or contradiction identified",!!(a.corroboration||"").trim()],["Testimonial limitations recorded",!!(a.testimonialLimits||"").trim()],["Clarification questions prepared",!!(a.crossQuestions||"").trim()]);
+}
+const missing=checks.filter(c=>!c[1]).map(c=>c[0]);
+const linkedFacts=facts.filter(f=>(f.annexIds||[]).includes(a.id));
+const linkedIssues=issues.filter(x=>(x.annexIds||[]).includes(a.id));
+const linkedRespondents=respondents.filter(x=>(x.annexIds||[]).includes(a.id));
+rows.push({annex:a.label,title:a.title,testimonial,checks,missing,linkedFacts:linkedFacts.length,linkedIssues:linkedIssues.length,linkedRespondents:linkedRespondents.length});
+if(!linkedFacts.length)findings.push("Annex "+a.label+" is not linked to a recorded material fact.");
+if(!linkedIssues.length)findings.push("Annex "+a.label+" is not linked to a legal issue.");
+if(!String(a.proposition||"").trim())findings.push("Annex "+a.label+" has no specific proposition identified.");
+if(!String(a.authenticity||"").trim())findings.push("Annex "+a.label+" has no recorded authenticity/source assessment.");
+if(testimonial&&!String(a.personalKnowledge||"").trim())findings.push("Annex "+a.label+" testimonial material has no recorded distinction between personal knowledge and second-hand information.");
+missing.forEach(m=>findings.push("Annex "+a.label+": "+m+" remains unaddressed."));
+});
+const report=["PLDA — CONSOLIDATED EVIDENCE AND TESTIMONIAL CREDIBILITY REVIEW","Case: "+(val("title")||"Not specified"),"Annexes reviewed: "+annexes.length,"","ANNEX-BY-ANNEX REVIEW"];
+rows.forEach(r=>{
+report.push("ANNEX "+r.annex+": "+r.title+" | testimonial review: "+(r.testimonial?"applicable / fields entered":"not identified"));
+report.push("Linked facts: "+r.linkedFacts+" | issues: "+r.linkedIssues+" | respondents: "+r.linkedRespondents);
+r.checks.forEach(c=>report.push((c[1]?"[RECORDED] ":"[GAP] ")+c[0]));
+report.push("");
+});
+report.push("CONSOLIDATED RESEARCH / EVIDENCE GAPS",...(findings.map((x,i)=>(i+1)+". "+x)), "", "HUMAN EXAMINATION QUESTIONS","1. Does the document prove only that a statement was made, or also the truth of its contents? Identify the applicable evidentiary rule and any exception.","2. Is the witness speaking from personal knowledge? Identify each statement based on information from another person, assumption, opinion or inference.","3. Could the witness reliably perceive and remember the event? Consider opportunity, conditions, time elapsed and identification.","4. Are discrepancies material, explained, or contradicted by contemporaneous records? Quote exact passages and compare dates.","5. Is there a relevant interest, relationship, bias or motive? Record supporting facts and fair alternative explanations.","6. Is there independent corroboration or contrary evidence? Trace each item to its source and custodian.","7. Can the document be authenticated, and is the copy complete? Identify the witness, certification, original, metadata or chain-of-custody evidence required.","8. What does this evidence not establish? Avoid inferring intent, knowledge, causation or personal liability without proof.","","CAUTION","This is a completeness and issue-spotting tool, not a credibility determination, admissibility ruling or finding of fact. Apply the current Rules on Evidence and controlling jurisprudence to the specific proceeding; inspect originals and hear witnesses where necessary.");
+const output=report.join("\n");setVal("credibilityOutput",output);
+const sum=el("credibilitySummary");if(sum)sum.textContent="Annexes reviewed: "+rows.length+" · Potential gaps recorded: "+findings.length+". No credibility score or truthfulness finding is generated.";
+const host=el("credibilityResults");if(host)host.innerHTML=rows.map(r=>'<div class="record"><strong>Annex '+esc(r.annex)+': '+esc(r.title)+'</strong><p class="small">Linked facts: '+r.linkedFacts+' · issues: '+r.linkedIssues+' · respondents: '+r.linkedRespondents+'</p><p>'+r.checks.map(c=>(c[1]?"✓ ":"⚠ ")+esc(c[0])).join("<br>")+'</p></div>').join("")||'<p>No annexes registered.</p>';
+window.pldaLastCredibilityReview={format:"PLDA_EVIDENCE_TESTIMONIAL_REVIEW",version:1,created:new Date().toISOString(),caseId:currentId,rows,findings,report:output};
+}
+function copyEvidenceCredibilityReview(){if(!window.pldaLastCredibilityReview)runEvidenceCredibilityReview();if(typeof copyString==="function")copyString(val("credibilityOutput"));}
+function exportEvidenceCredibilityReview(){if(!window.pldaLastCredibilityReview)runEvidenceCredibilityReview();downloadBlob(new Blob([JSON.stringify(window.pldaLastCredibilityReview,null,2)],{type:"application/json"}),"PLDA_Evidence_Testimonial_Review.json");}
 function auditAnnexEvidence(i){
 const a=annexes[i];if(!a)return;
 const checks=[["Specific proposition identified",!!(a.proposition||"").trim()],["Nature and relevant contents described",!!(a.evidenceNature||"").trim()],["Legal element / issue connected",!!(a.elementLink||"").trim()],["Respondent-specific connection considered",!!(a.respondentLink||"").trim()],["Authenticity and source addressed",!!(a.authenticity||"").trim()],["Original / copy / custody / completeness addressed",!!(a.custody||"").trim()],["Limitations and matters not proved stated",!!(a.limitations||"").trim()],["Contrary evidence considered",!!(a.counterEvidence||"").trim()],["Further proof or verification identified",!!(a.followUp||"").trim()],["Assessment status selected",!!(a.assessmentStatus||"").trim()]];
@@ -1435,7 +1477,7 @@ const a=annexes[i];if(!a)return;
 const factsLinked=facts.filter(f=>(f.annexIds||[]).includes(a.id));
 const issuesLinked=issues.filter(x=>(x.annexIds||[]).includes(a.id));
 const respondentsLinked=respondents.filter(r=>(r.annexIds||[]).includes(a.id));
-const parts=["ANNEX: "+a.label+" — "+a.title,"DATE / SOURCE / FORM: "+[a.date,a.source,a.form].filter(Boolean).join(" / "),"PROPOSITION TENDED TO BE PROVED: "+(a.proposition||"Not assessed"),"NATURE / RELEVANT CONTENTS: "+(a.evidenceNature||"Not assessed"),"LEGAL ELEMENT / ISSUE: "+(a.elementLink||"Not assessed"),"RESPONDENT CONNECTION: "+(a.respondentLink||"Not assessed"),"AUTHENTICITY / SOURCE: "+(a.authenticity||"Not assessed"),"ORIGINAL / CUSTODY / COMPLETENESS: "+(a.custody||"Not assessed"),"LIMITATIONS / WHAT IT DOES NOT PROVE: "+(a.limitations||"Not assessed"),"CONTRARY EVIDENCE: "+(a.counterEvidence||"Not assessed"),"FURTHER PROOF NEEDED: "+(a.followUp||"Not assessed"),"ASSESSMENT STATUS: "+(a.assessmentStatus||"Not assessed"),"LINKED FACTS:\n"+(factsLinked.map(f=>"- "+f.description).join("\n")||"None"),"LINKED ISSUES:\n"+(issuesLinked.map(x=>"- "+x.title).join("\n")||"None"),"LINKED RESPONDENTS:\n"+(respondentsLinked.map(r=>"- "+r.name).join("\n")||"None")];
+const parts=["ANNEX: "+a.label+" — "+a.title,"DATE / SOURCE / FORM: "+[a.date,a.source,a.form].filter(Boolean).join(" / "),"PROPOSITION TENDED TO BE PROVED: "+(a.proposition||"Not assessed"),"NATURE / RELEVANT CONTENTS: "+(a.evidenceNature||"Not assessed"),"LEGAL ELEMENT / ISSUE: "+(a.elementLink||"Not assessed"),"RESPONDENT CONNECTION: "+(a.respondentLink||"Not assessed"),"AUTHENTICITY / SOURCE: "+(a.authenticity||"Not assessed"),"ORIGINAL / CUSTODY / COMPLETENESS: "+(a.custody||"Not assessed"),"LIMITATIONS / WHAT IT DOES NOT PROVE: "+(a.limitations||"Not assessed"),"CONTRARY EVIDENCE: "+(a.counterEvidence||"Not assessed"),"FURTHER PROOF NEEDED: "+(a.followUp||"Not assessed"),"ASSESSMENT STATUS: "+(a.assessmentStatus||"Not assessed"),"TESTIMONIAL TYPE: "+(a.testimonialType||"Not identified"),"PERSONAL KNOWLEDGE / HEARSAY: "+(a.personalKnowledge||"Not assessed"),"OPPORTUNITY TO PERCEIVE: "+(a.opportunityObserve||"Not assessed"),"CONSISTENCY / DISCREPANCIES: "+(a.consistency||"Not assessed"),"BIAS / INTEREST: "+(a.biasInterest||"Not assessed"),"CORROBORATION / CONTRADICTION: "+(a.corroboration||"Not assessed"),"TESTIMONIAL LIMITATIONS: "+(a.testimonialLimits||"Not assessed"),"CLARIFICATION QUESTIONS: "+(a.crossQuestions||"Not assessed"),"LINKED FACTS:\n"+(factsLinked.map(f=>"- "+f.description).join("\n")||"None"),"LINKED ISSUES:\n"+(issuesLinked.map(x=>"- "+x.title).join("\n")||"None"),"LINKED RESPONDENTS:\n"+(respondentsLinked.map(r=>"- "+r.name).join("\n")||"None")];
 copyString(parts.join("\n\n"));
 }
 
