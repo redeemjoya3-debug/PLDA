@@ -79,6 +79,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 
 <div class="tabs">
 <button class="tab active" onclick="showTab('case',this)">Case Details</button>
+<button class="tab" onclick="showTab('suggested',this)">Suggested Format</button>
 <button class="tab" onclick="showTab('pleading',this)">Guided Pleading</button>
 <button class="tab" onclick="showTab('parties',this)">Respondents</button>
 <button class="tab" onclick="showTab('facts',this)">Facts</button>
@@ -92,7 +93,48 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <button class="tab" onclick="showTab('audit',this)">Final Audit</button>
 </div>
 
-<!-- GUIDED PLEADING --><section id="pleading" class="panel"><div class="card"><h2>Guided Pleading Builder</h2><p class="notice">Synchronized drafting view: entries update corresponding Case Details fields. Prompts are guidance only. Verify facts and complete all blanks before filing.</p><div class="guide-grid"><div><label>Office / Tribunal Heading</label><input id="guideOffice"><p class="prompt">Use the correct office or tribunal.</p></div><div><label>Office Address</label><textarea id="guideAddress" rows="2" placeholder="Verified official address"></textarea><p class="prompt">Verify the current official address.</p></div><div><label>Case / Pleading Title</label><input id="guideTitle"></div><div><label>Case No.</label><input id="guideCaseNumber" placeholder="Leave blank if not assigned"></div></div><label>Complainant / Petitioner / Plaintiff</label><textarea id="guideComplainant" rows="3" placeholder="Full legal name, capacity and address"></textarea><label>For:</label><input id="guideFor" placeholder="Nature of complaint or action"><p class="prompt">Do not invent a docket number or factual detail.</p></div><div class="card"><h2>Live Pleading Caption Preview</h2><div class="pleading-sheet"><div class="sheet-heading" id="previewOffice">OFFICE / TRIBUNAL</div><div class="sheet-heading" id="previewAddress"></div><div class="pleading-caption"><div id="previewParties">COMPLAINANT / PETITIONER</div><div><strong>Case No.</strong> <span id="previewCaseNumber">________________</span><br><br><strong>For:</strong> <span id="previewFor">________________</span></div></div><p class="small">Preview only. Check spacing and pagination in Word.</p><div class="actions"><button class="success" onclick="exportWord()">Generate Word Document</button><button class="secondary" onclick="showTab('audit',document.querySelector('.tab[onclick*=audit]'))">Proceed to Final Audit</button></div></div></div></section>
+<!-- SUGGESTED PLEADING FORMAT -->
+<section id="suggested" class="panel">
+<div class="card">
+<h2>Suggested Formal Pleading Format</h2>
+<p class="notice">A structured drafting guide based on the selected document type. This is a working template, not a certification that every section is required in every proceeding. Check the governing agency rules and current filing requirements.</p>
+<label>Document format</label>
+<select id="formatProfile" onchange="updateSuggestedFormat()">
+<option value="ombudsman">Ombudsman Complaint-Affidavit</option>
+<option value="administrative">Administrative Complaint / Position Paper</option>
+<option value="memorandum">Legal Memorandum</option>
+<option value="petition">Petition / Application</option>
+<option value="affidavit">Affidavit</option>
+<option value="general">General Formal Pleading</option>
+</select>
+<div class="pleading-sheet">
+<div class="sheet-heading" id="formatOffice">OFFICE / TRIBUNAL</div>
+<div class="sheet-heading" id="formatAddress"></div>
+<div class="pleading-caption">
+<div id="formatParties"><strong>COMPLAINANT:</strong><br>____________________________<br><em>-versus-</em><br>RESPONDENT/S: __________________</div>
+<div><strong>Case No.</strong> <span id="formatCaseNo">________________</span><br><br><strong>For:</strong> <span id="formatFor">________________</span></div>
+</div>
+<div class="sheet-heading" id="formatTitle">COMPLAINT-AFFIDAVIT</div>
+<div id="formatSections">
+<h3>I. PARTIES</h3><p>[Identify each party, capacity, designation and address.]</p>
+<h3>II. STATEMENT OF FACTS</h3><p>[Set out material facts chronologically. Identify dates, places, persons and supporting records.]</p>
+<h3>III. ISSUES / CAUSES OF ACTION</h3><p>[State the specific issues or offenses and their legal elements, where applicable.]</p>
+<h3>IV. DISCUSSION AND ARGUMENTS</h3><p>[Apply verified laws, rules and jurisprudence to the established facts. Address material contrary authority.]</p>
+<h3>V. INDIVIDUAL ACCOUNTABILITY</h3><p>[Specify each respondent's particular act or omission and corresponding official duty.]</p>
+<h3>VI. PRAYER</h3><p>[State the specific reliefs sought.]</p>
+<h3>VII. VERIFICATION / JURAT</h3><p>[Insert the form required by the applicable rules. Complete before the proper officer.]</p>
+<h3>ANNEXES</h3><p>[Provide a properly marked and indexed list of supporting documents.]</p>
+</div>
+</div>
+<div class="actions">
+<button class="success" onclick="exportWord()">Generate Word Document</button>
+<button class="secondary" onclick="showTab('pleading',document.querySelector('.tab[onclick*=pleading]'))">Open Guided Pleading</button>
+<button class="secondary" onclick="showTab('audit',document.querySelector('.tab[onclick*=audit]'))">Final Audit</button>
+</div>
+<p class="small">The suggested sections are a drafting aid. Do not include a section merely because it appears here; adapt the structure to the actual proceeding and applicable rules.</p>
+</div>
+</section>
+\n<!-- GUIDED PLEADING --><section id="pleading" class="panel"><div class="card"><h2>Guided Pleading Builder</h2><p class="notice">Synchronized drafting view: entries update corresponding Case Details fields. Prompts are guidance only. Verify facts and complete all blanks before filing.</p><div class="guide-grid"><div><label>Office / Tribunal Heading</label><input id="guideOffice"><p class="prompt">Use the correct office or tribunal.</p></div><div><label>Office Address</label><textarea id="guideAddress" rows="2" placeholder="Verified official address"></textarea><p class="prompt">Verify the current official address.</p></div><div><label>Case / Pleading Title</label><input id="guideTitle"></div><div><label>Case No.</label><input id="guideCaseNumber" placeholder="Leave blank if not assigned"></div></div><label>Complainant / Petitioner / Plaintiff</label><textarea id="guideComplainant" rows="3" placeholder="Full legal name, capacity and address"></textarea><label>For:</label><input id="guideFor" placeholder="Nature of complaint or action"><p class="prompt">Do not invent a docket number or factual detail.</p></div><div class="card"><h2>Live Pleading Caption Preview</h2><div class="pleading-sheet"><div class="sheet-heading" id="previewOffice">OFFICE / TRIBUNAL</div><div class="sheet-heading" id="previewAddress"></div><div class="pleading-caption"><div id="previewParties">COMPLAINANT / PETITIONER</div><div><strong>Case No.</strong> <span id="previewCaseNumber">________________</span><br><br><strong>For:</strong> <span id="previewFor">________________</span></div></div><p class="small">Preview only. Check spacing and pagination in Word.</p><div class="actions"><button class="success" onclick="exportWord()">Generate Word Document</button><button class="secondary" onclick="showTab('audit',document.querySelector('.tab[onclick*=audit]'))">Proceed to Final Audit</button></div></div></div></section>
 <!-- CASE DETAILS -->
 <section id="case" class="panel active">
 
@@ -475,7 +517,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </main>
 
 <footer>
-PLDA Version 6.0<br>
+PLDA Version 6.1 – Development<br>
 Philippine Legal Drafting Assistant<br>
 Local-first legal drafting and evidence management
 </footer>
@@ -498,9 +540,28 @@ const fields=[
 "prejudice","reliefs","tone","instructions"
 ];
 
-function syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
+function updateSuggestedFormat(){
+ const profile=val("formatProfile")||"ombudsman";
+ const titles={ombudsman:"COMPLAINT-AFFIDAVIT",administrative:"ADMINISTRATIVE COMPLAINT / POSITION PAPER",memorandum:"LEGAL MEMORANDUM",petition:"PETITION",affidavit:"AFFIDAVIT",general:"PLEADING"};
+ const sections={
+ ombudsman:[["I. PARTIES","Identify complainant and each respondent, including positions and offices."],["II. STATEMENT OF FACTS","Present material events chronologically and link each material allegation to evidence."],["III. ISSUES / ADMINISTRATIVE OFFENSES","Identify the issues and the legal elements requiring proof."],["IV. DISCUSSION AND ARGUMENTS","Apply verified statutes, rules and jurisprudence to the facts; address contrary authorities."],["V. INDIVIDUAL ACCOUNTABILITY","Particularize each respondent's act or omission and corresponding official duty."],["VI. PRAYER","State the specific reliefs sought."],["VII. VERIFICATION AND JURAT","Use the form and execution requirements applicable to the filing."],["ANNEXES","List and mark supporting records with evidentiary purposes."]],
+ administrative:[["I. PARTIES AND NATURE OF THE ACTION","Identify parties, positions, offices and the nature of the proceeding."],["II. MATERIAL FACTS","Set out material facts chronologically."],["III. ISSUES","State each issue for resolution."],["IV. ARGUMENTS","Discuss the governing law and apply it to the record."],["V. PRAYER","Specify the relief requested."],["VERIFICATION / CERTIFICATION","Include only what the governing rules require."]],
+ memorandum:[["I. QUESTION PRESENTED","State the precise legal question."],["II. BRIEF ANSWER","Give a concise answer, subject to qualifications."],["III. FACTUAL BACKGROUND","Summarize material facts and record references."],["IV. GOVERNING LAW","Set out controlling statutes, rules and jurisprudence."],["V. ANALYSIS","Apply law to facts, including adverse authority."],["VI. CONCLUSION","State the reasoned conclusion and recommended disposition."]],
+ petition:[["I. PARTIES","Identify petitioner and respondents."],["II. JURISDICTION AND VENUE","State the legal and factual basis, after verification."],["III. FACTS","Set out material facts."],["IV. GROUNDS / CAUSES","State each ground and its legal basis."],["V. ARGUMENTS","Develop each ground with authority and record citations."],["VI. PRAYER","State the reliefs sought."],["VERIFICATION / ANNEXES","Follow applicable procedural requirements."]],
+ affidavit:[["AFFIANT'S IDENTITY","State full name, age, address and other required identifying details."],["PERSONAL KNOWLEDGE","Explain how the affiant knows the matters stated."],["SWORN STATEMENTS","Use consecutively numbered, single-fact paragraphs where practicable."],["IDENTIFICATION OF EXHIBITS","Identify documents and explain their relevance."],["SIGNATURE AND JURAT","Execute before the proper officer using the required form."]],
+ general:[["I. PARTIES","Identify the parties and their capacities."],["II. FACTS","Set out material facts in logical order."],["III. ISSUES / GROUNDS","State the issues or grounds."],["IV. ARGUMENTS","Apply verified legal authorities to the facts."],["V. PRAYER","State the relief sought."],["VERIFICATION / ANNEXES","Include as required by the governing rules."]]
+ };
+ if(el("formatOffice"))el("formatOffice").textContent=val("officeHeading")||"OFFICE / TRIBUNAL";
+ if(el("formatAddress"))el("formatAddress").textContent=val("officeAddress");
+ if(el("formatParties"))el("formatParties").innerHTML="<strong>COMPLAINANT:</strong><br>"+esc(val("complainant")||"____________________________")+"<br><em>-versus-</em><br>"+respondents.map(x=>esc(x.name||"RESPONDENT")).join("<br>") ;
+ if(el("formatCaseNo"))el("formatCaseNo").textContent=val("caseNumber")||"________________";
+ if(el("formatFor"))el("formatFor").textContent=val("forNature")||val("caseType")||"________________";
+ if(el("formatTitle"))el("formatTitle").textContent=titles[profile];
+ if(el("formatSections"))el("formatSections").innerHTML=sections[profile].map(x=>"<h3>"+esc(x[0])+"</h3><p>"+esc(x[1])+"</p>").join("");
+}
+\nfunction syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
 function syncGuideToCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(m[g],val(g)));updatePleadingPreview();}
-function updatePleadingPreview(){if(!el("previewOffice"))return;el("previewOffice").textContent=val("guideOffice")||"OFFICE / TRIBUNAL";el("previewAddress").textContent=val("guideAddress");el("previewParties").textContent=val("guideComplainant")||"COMPLAINANT / PETITIONER";el("previewCaseNumber").textContent=val("guideCaseNumber")||"________________";el("previewFor").textContent=val("guideFor")||"________________";}
+function updatePleadingPreview(){updateSuggestedFormat();if(!el("previewOffice"))return;el("previewOffice").textContent=val("guideOffice")||"OFFICE / TRIBUNAL";el("previewAddress").textContent=val("guideAddress");el("previewParties").textContent=val("guideComplainant")||"COMPLAINANT / PETITIONER";el("previewCaseNumber").textContent=val("guideCaseNumber")||"________________";el("previewFor").textContent=val("guideFor")||"________________";}
 function uid(){
 return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 }
