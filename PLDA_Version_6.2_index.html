@@ -313,6 +313,35 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <label>Reviewer notes / unresolved issues</label><textarea id="witNotes" rows="2"></textarea>
 <div class="actions"><button type="button" class="primary" onclick="addWitnessReview()">Add Witness Statement</button><button type="button" class="secondary" onclick="analyzeWitnessReviews()">Compare and Analyze Statements</button><button type="button" class="secondary" onclick="copyWitnessReview()">Copy Review</button><button type="button" class="secondary" onclick="exportWitnessReview()">Export JSON</button></div>
 <div id="witnessSummary" class="notice small">No witness statement review has been run.</div><div id="witnessList"></div><label>Witness comparison and examination report</label><textarea id="witnessOutput" rows="14" readonly></textarea></div>
+
+<div id="multiDocumentCompare" class="record">
+<h3>Multi-Document Comparison and Cross-Reference Analyzer</h3>
+<p class="small notice">Compare multiple affidavits, memoranda, inspection reports, minutes, certifications and other PDFs. PLDA can identify recurring dates, citation patterns and figures as research leads, but it does not decide that documents contradict one another. Review original pages and context.</p>
+<label>Upload multiple PDF documents</label>
+<input id="multiCompareFiles" type="file" accept=".pdf,application/pdf" multiple>
+<div class="actions"><button type="button" class="primary" onclick="importMultiComparePDFs()">Extract and Add Documents</button><button type="button" class="secondary" onclick="renderMultiCompare()">Refresh Comparison</button><button type="button" class="secondary" onclick="copyMultiCompareReport()">Copy Comparison Report</button><button type="button" class="secondary" onclick="exportMultiCompareReport()">Export JSON</button></div>
+<p id="multiCompareStatus" class="small" aria-live="polite">Upload two or more PDFs, or compare PDFs already extracted in the analyzer workspaces.</p>
+<div id="multiCompareSources"></div>
+<hr>
+<h4>Cross-document indicators</h4>
+<p class="small">Recurring or differing dates, legal citations and currency figures detected in extracted text. These are search leads only; a difference may be explained by different events, periods, units, document versions or scope.</p>
+<div id="multiCompareIndicators"></div>
+<hr>
+<h4>Record a specific comparison</h4>
+<label>Source document A</label><select id="mcDocA"></select>
+<label>Page / paragraph reference A</label><input id="mcRefA" placeholder="e.g. PDF p. 4, ¶ 12">
+<label>Exact statement / figure / date from document A</label><textarea id="mcTextA" rows="3"></textarea>
+<label>Source document B</label><select id="mcDocB"></select>
+<label>Page / paragraph reference B</label><input id="mcRefB" placeholder="e.g. PDF p. 7, table 2">
+<label>Exact statement / figure / date from document B</label><textarea id="mcTextB" rows="3"></textarea>
+<label>Comparison category</label><select id="mcCategory"><option>Date / chronology</option><option>Identity / name / position</option><option>Amount / quantity / measurement</option><option>Location / boundary / scope</option><option>Act / decision / approval</option><option>Notice / receipt / knowledge</option><option>Document description / account</option><option>Legal citation / authority</option><option>Other</option></select>
+<label>Potential materiality and why the comparison matters</label><textarea id="mcMateriality" rows="2"></textarea>
+<label>Possible explanation / contextual difference</label><textarea id="mcExplanation" rows="2" placeholder="Different period, scope, units, draft/final version, amended record, source of information, clerical error, etc."></textarea>
+<label>Follow-up evidence / verification required</label><textarea id="mcFollowup" rows="2"></textarea>
+<div class="actions"><button type="button" class="primary" onclick="addMultiDocumentComparison()">Save Comparison</button><button type="button" class="secondary" onclick="clearMultiCompareForm()">Clear Form</button></div>
+<div id="multiCompareRecords"></div>
+<label>Consolidated multi-document comparison report</label><textarea id="multiCompareOutput" rows="15" readonly></textarea>
+</div>
 <div id="credibilityAnalyzer" class="record"><h3>Evidence and Testimonial Credibility Analyzer — Consolidated Review</h3><p class="small notice">Consolidates the annex-level assessments below. It does not assign credibility scores or decide whether a witness is truthful. Distinguish firsthand knowledge, hearsay, perception, memory, consistency, interest, corroboration and documentary authenticity.</p><div class="actions"><button type="button" class="primary" onclick="runEvidenceCredibilityReview()">Run Consolidated Review</button><button type="button" class="secondary" onclick="copyEvidenceCredibilityReview()">Copy Review</button><button type="button" class="secondary" onclick="exportEvidenceCredibilityReview()">Export JSON</button></div><div id="credibilitySummary" class="notice small">Complete the annex-level evidence and testimonial fields, then run the consolidated review.</div><div id="credibilityResults"></div><label>Consolidated evidence / testimonial review report</label><textarea id="credibilityOutput" rows="12" readonly></textarea></div>
 <hr>
 <h3>Register New Annex</h3>
@@ -796,6 +825,7 @@ let chronologyReviews=[];
 let causationReviews=[];
 let witnessReviews=[];
 let analyzerPdfDocuments={};
+let documentComparisons=[];
 let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
@@ -926,7 +956,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];witnessReviews=[];analyzerPdfDocuments={};
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];witnessReviews=[];analyzerPdfDocuments={};documentComparisons=[];
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -985,6 +1015,7 @@ chronologyReviews,
 causationReviews,
 witnessReviews,
 analyzerPdfDocuments,
+documentComparisons,
 composerDraft:val("composerDraft"),
 composerOptions,
 draftVersions,
@@ -1070,6 +1101,7 @@ chronologyReviews=Array.isArray(d.chronologyReviews)?d.chronologyReviews:[];
 causationReviews=Array.isArray(d.causationReviews)?d.causationReviews:[];
 witnessReviews=Array.isArray(d.witnessReviews)?d.witnessReviews:[];
 analyzerPdfDocuments=d.analyzerPdfDocuments&&typeof d.analyzerPdfDocuments==="object"?d.analyzerPdfDocuments:{};
+documentComparisons=Array.isArray(d.documentComparisons)?d.documentComparisons:[];
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
@@ -1247,10 +1279,52 @@ window.pldaWitnessReview={created:new Date().toISOString(),caseId:currentId,entr
 function copyWitnessReview(){if(!window.pldaWitnessReview)analyzeWitnessReviews();copyString(val("witnessOutput"));}
 function exportWitnessReview(){if(!window.pldaWitnessReview)analyzeWitnessReviews();downloadBlob(new Blob([JSON.stringify(window.pldaWitnessReview,null,2)],{type:"application/json"}),"PLDA_Witness_Examination_Consistency_Review.json");}
 
+
+function multiCompareDocs(){
+return Object.entries(analyzerPdfDocuments||{}).filter(([k,d])=>d&&d.extracted).map(([key,d])=>({key,title:d.filename||d.analyzerTitle||key,pages:d.pages||0,extracted:d.extracted||"",synthesis:d.synthesis||""}));
+}
+function renderMultiCompare(){
+const docs=multiCompareDocs(),a=el("mcDocA"),b=el("mcDocB");
+if(!el("multiCompareSources"))return;
+const options='<option value="">Select extracted PDF</option>'+docs.map(d=>'<option value="'+esc(d.key)+'">'+esc(d.title)+'</option>').join("");
+if(a){const old=a.value;a.innerHTML=options;if(docs.some(d=>d.key===old))a.value=old;}
+if(b){const old=b.value;b.innerHTML=options;if(docs.some(d=>d.key===old))b.value=old;}
+el("multiCompareSources").innerHTML=docs.map(d=>'<div class="record"><strong>'+esc(d.title)+'</strong><p class="small">'+d.pages+' page(s) · '+d.extracted.length.toLocaleString()+' extracted characters</p><button type="button" class="secondary" onclick="copyMultiCompareSource(\''+d.key+'\')">Copy Extracted Text</button></div>').join("")||'<p class="small">No extracted PDF documents are available yet. Upload PDFs above or extract them in another analyzer first.</p>';
+const categories=[["Dates",/\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}\b|\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/gi],["Legal citations",/\b(?:G\.?\s*R\.?\s*No\.?\s*[A-Z0-9-]+|A\.?\s*M\.?\s*No\.?\s*[A-Z0-9-]+|Republic Act No\.?\s*\d+|R\.?A\.?\s*No\.?\s*\d+|Administrative Order No\.?\s*\d+)\b/gi],["Currency figures",/(?:₱|PHP\s*)\s?[\d,]+(?:\.\d{1,2})?/gi]];
+let indicators=[];
+categories.forEach(c=>{const map={};docs.forEach(d=>{const vals=[...new Set(d.extracted.match(c[1])||[])];vals.forEach(v=>{const k=v.toLowerCase();if(!map[k])map[k]={value:v,docs:[]};map[k].docs.push(d.title);});});Object.values(map).filter(x=>x.docs.length>1).forEach(x=>indicators.push(c[0]+": "+x.value+" — appears in "+x.docs.join("; ")));});
+el("multiCompareIndicators").innerHTML=indicators.length?'<ul>'+indicators.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':'<p class="small">No recurring date, citation or currency patterns were detected across the extracted documents. This does not mean the documents are consistent.</p>';
+el("multiCompareRecords").innerHTML=documentComparisons.map((c,i)=>'<div class="record"><strong>Comparison '+(i+1)+' — '+esc(c.category)+'</strong><p class="small">A: '+esc(c.docATitle)+' · '+esc(c.refA)+'<br>'+esc(c.textA)+'</p><p class="small">B: '+esc(c.docBTitle)+' · '+esc(c.refB)+'<br>'+esc(c.textB)+'</p><p><strong>Materiality:</strong> '+esc(c.materiality||"Not stated")+'</p><p><strong>Possible explanation:</strong> '+esc(c.explanation||"Not assessed")+'</p><p><strong>Follow-up:</strong> '+esc(c.followup||"Not stated")+'</p><button type="button" class="secondary" onclick="editMultiDocumentComparison('+i+')">Edit</button> <button type="button" class="danger" onclick="removeMultiDocumentComparison('+i+')">Remove</button></div>').join("")||'<p class="small">No document comparisons recorded.</p>';
+}
+async function importMultiComparePDFs(){
+const input=el("multiCompareFiles"),files=Array.from(input.files||[]);if(!files.length){alert("Select one or more PDF files.");return;}if(files.length>10){alert("Upload no more than 10 PDFs in one batch.");return;}
+try{const status=el("multiCompareStatus");status.textContent="Loading PDF reader…";const pdfjs=await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+for(let ix=0;ix<files.length;ix++){const file=files[ix];if(file.size>25*1024*1024)throw new Error(file.name+" exceeds 25 MB.");if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf")throw new Error(file.name+" is not a PDF.");status.textContent="Extracting "+file.name+" ("+(ix+1)+" of "+files.length+")…";const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;if(pdf.numPages>250){await pdf.destroy();throw new Error(file.name+" exceeds 250 pages.");}const pages=[];for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),tc=await page.getTextContent(),txt=(tc.items||[]).map(x=>x.str||"").join(" ").replace(/[ \t]+/g," ").trim();pages.push({page:n,text:txt});}await pdf.destroy();const extracted=pages.map(p=>"--- PAGE "+p.page+" ---\n"+(p.text||"[No extractable text detected on this page.]")).join("\n\n");const full=pages.map(p=>p.text).join("\n");const key="multi_compare_"+uid();analyzerPdfDocuments[key]={filename:file.name,pages:pdf.numPages,size:file.size,created:new Date().toISOString(),ocrPages:[],extracted,synthesis:"Batch comparison source. Selectable-text extraction only; scanned pages may require OCR in an analyzer PDF panel.",analyzerTitle:"Multi-Document Comparison"};}
+status.textContent="Added "+files.length+" PDF document(s). Selectable text was extracted; use an analyzer's PDF panel for OCR on scanned pages. Save the case to retain the extracted text.";input.value="";renderMultiCompare();
+}catch(e){el("multiCompareStatus").textContent="Batch extraction stopped: "+e.message;alert("PDF batch extraction: "+e.message);}
+}
+function copyMultiCompareSource(key){const d=analyzerPdfDocuments[key];if(d)copyString(d.extracted||"");}
+function clearMultiCompareForm(){["mcDocA","mcRefA","mcTextA","mcDocB","mcRefB","mcTextB","mcMateriality","mcExplanation","mcFollowup"].forEach(id=>setVal(id,""));setVal("mcCategory","Date / chronology");}
+function addMultiDocumentComparison(){
+const docs=multiCompareDocs(),a=docs.find(d=>d.key===val("mcDocA")),b=docs.find(d=>d.key===val("mcDocB"));if(!a||!b){alert("Select two extracted PDF documents.");return;}if(a.key===b.key){alert("Choose two different source documents.");return;}if(!val("mcTextA").trim()||!val("mcTextB").trim()){alert("Enter the material passage or value from both documents.");return;}
+documentComparisons.push({id:uid(),docA:a.key,docATitle:a.title,refA:val("mcRefA"),textA:val("mcTextA"),docB:b.key,docBTitle:b.title,refB:val("mcRefB"),textB:val("mcTextB"),category:val("mcCategory"),materiality:val("mcMateriality"),explanation:val("mcExplanation"),followup:val("mcFollowup"),created:new Date().toISOString(),status:"For human verification"});clearMultiCompareForm();renderMultiCompare();
+}
+function editMultiDocumentComparison(i){const c=documentComparisons[i];if(!c)return;const materiality=prompt("Edit potential materiality:",c.materiality||"");if(materiality===null)return;const explanation=prompt("Edit possible explanation:",c.explanation||"");if(explanation===null)return;const followup=prompt("Edit follow-up verification:",c.followup||"");if(followup===null)return;c.materiality=materiality;c.explanation=explanation;c.followup=followup;renderMultiCompare();}
+function removeMultiDocumentComparison(i){if(!confirm("Remove this comparison record?"))return;documentComparisons.splice(i,1);renderMultiCompare();}
+function buildMultiCompareReport(){
+const docs=multiCompareDocs();let out=["PLDA — MULTI-DOCUMENT COMPARISON AND CROSS-REFERENCE REPORT","Case: "+(val("title")||"Unspecified"),"Generated: "+new Date().toLocaleString(),"","SOURCE DOCUMENTS",...(docs.length?docs.map(d=>d.title+" ("+d.pages+" pages; "+d.extracted.length+" characters)"):["None"]), "", "RECORDED COMPARISONS"];
+documentComparisons.forEach((c,i)=>out.push("\nCOMPARISON "+(i+1)+" — "+c.category,"\nA: "+c.docATitle+" — "+c.refA,"\n"+c.textA,"\nB: "+c.docBTitle+" — "+c.refB,"\n"+c.textB,"\nPotential materiality: "+(c.materiality||"Not stated"),"\nPossible explanation: "+(c.explanation||"Not assessed"),"\nFollow-up: "+(c.followup||"Not stated"),"\nStatus: For human verification"));
+out.push("\nHUMAN VERIFICATION QUESTIONS","1. Are the passages exact quotations or faithful summaries?","2. Are both documents complete, final, authentic and properly sourced?","3. Do they concern the same event, period, location, subject, units and scope?","4. Is the difference material to a legal element, respondent's duty, knowledge, notice, chronology, harm or relief?","5. Could the difference arise from a draft/final version, amendment, correction, later event, unit conversion, spelling or different source of knowledge?","6. What original register, transmittal, minutes, logbook, map or custodian can resolve it?","7. Does either document merely repeat another person's statement?","8. Are there independent corroborating or contrary records?","\nLIMITATIONS","This tool organizes extracted text and user-entered comparisons. Pattern matches are leads, not proof of consistency or contradiction. It does not authenticate documents, determine admissibility, resolve disputed facts, establish dishonesty or decide legal materiality. Verify all passages against the original documents and page references. OCR or extraction may omit tables, stamps, signatures, handwriting, footnotes and layout.");
+return out.join("\n");
+}
+function copyMultiCompareReport(){const report=buildMultiCompareReport();el("multiCompareOutput").value=report;copyString(report);}
+function exportMultiCompareReport(){const data={created:new Date().toISOString(),caseId:currentId,documents:multiCompareDocs().map(d=>({key:d.key,title:d.title,pages:d.pages})),comparisons:documentComparisons,report:buildMultiCompareReport()};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"PLDA_Multi_Document_Comparison.json");}
+
 function renderAll(){
 renderAnalyzerPdfPanels();
 renderChronologyReviews();
 renderWitnessReviews();
+renderMultiCompare();
 renderCausationReviews();
 researchGapIssueList();
 refreshPleadingStressScope();
