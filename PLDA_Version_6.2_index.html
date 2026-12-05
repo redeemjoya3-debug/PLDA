@@ -851,6 +851,7 @@ nextAnnexNumber=annexes.length+1;
 }
 
 renderAll();
+if(auditFindings.length||auditHistory.length)renderCaseIntelligence();
 
 el("saveStatus").textContent=
 "Case opened. Review migrated information and save the case to retain the new Project and Regulatory Details structure.";
