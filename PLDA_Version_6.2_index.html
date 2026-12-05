@@ -582,6 +582,15 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 <div class="actions"><button class="primary" type="button" onclick="addContradiction()">Add Conflict Record</button><button class="secondary" type="button" onclick="scanDateDiscrepancies()">Scan Linked Document Dates</button><button class="secondary" type="button" onclick="copyContradictionReview()">Copy Review</button></div>
 <div id="contradictionSummary"></div><div id="contradictionList"></div>
+
+<hr><h3>Master Case Relationship Map</h3>
+<p class="small notice">This map displays relationships already recorded in the case file. It does not infer that a document proves a fact, that an allegation is true, or that a respondent is legally liable. Missing links are prompts for human review.</p>
+<div class="grid">
+<div><label>Filter by legal issue</label><select id="mapIssueFilter" onchange="renderCaseRelationshipMap()"><option value="">All issues</option></select></div>
+<div><label>Filter by respondent</label><select id="mapRespondentFilter" onchange="renderCaseRelationshipMap()"><option value="">All respondents</option></select></div>
+</div>
+<div class="actions"><button class="primary" type="button" onclick="renderCaseRelationshipMap()">Refresh Relationship Map</button><button class="secondary" type="button" onclick="copyCaseRelationshipMap()">Copy Case Relationship Map</button></div>
+<div id="caseRelationshipSummary"></div><div id="caseRelationshipMap"></div>
 <div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
@@ -944,6 +953,7 @@ renderAnnexes();
 renderIssues();
 renderLaws();
 renderCaseTheory();
+renderCaseRelationshipMap();
 }
 
 /* PROJECT AND REGULATORY DETAILS */
@@ -2259,6 +2269,74 @@ if(!contradictionReviews.length){alert("No conflict records to copy.");return;}
 const out=["CONTRADICTION, INCONSISTENCY AND CREDIBILITY REVIEW"];
 contradictionReviews.forEach((c,i)=>out.push("\nITEM "+(i+1)+" — "+(c.type||"Conflict")+"\nSource A: "+c.sourceA+"\nStatement A: "+c.textA+"\nSource B: "+c.sourceB+"\nStatement B: "+c.textB+"\nPotential significance: "+(c.impact||"Not assessed")+"\nPossible explanation: "+(c.explanation||"Not recorded")+"\nFurther verification: "+(c.followup||"Not recorded")+"\nStatus: "+(c.status||"Unresolved")+"\nOrigin: "+(c.origin||"User-recorded")));
 out.push("\nCAUTION: An apparent inconsistency is not, by itself, proof of falsity, dishonesty or lack of credibility. Verify the complete source and context.");
+copyString(out.join("\n"));
+}
+
+
+function renderCaseRelationshipMap(){
+const issueSelect=el("mapIssueFilter"),respondentSelect=el("mapRespondentFilter"),out=el("caseRelationshipMap"),summary=el("caseRelationshipSummary");
+if(!issueSelect||!respondentSelect||!out||!summary)return;
+const oldIssue=issueSelect.value,oldRespondent=respondentSelect.value;
+issueSelect.innerHTML='<option value="">All issues</option>'+issues.map((x,i)=>'<option value="'+esc(x.id)+'">Issue '+(i+1)+': '+esc(x.title||"Untitled issue")+'</option>').join("");
+respondentSelect.innerHTML='<option value="">All respondents</option>'+respondents.map((r,i)=>'<option value="'+esc(r.id)+'">Respondent '+(i+1)+': '+esc(r.name||"Unnamed")+'</option>').join("");
+issueSelect.value=issues.some(x=>x.id===oldIssue)?oldIssue:"";
+respondentSelect.value=respondents.some(x=>x.id===oldRespondent)?oldRespondent:"";
+const issue=issues.find(x=>x.id===issueSelect.value),respondent=respondents.find(x=>x.id===respondentSelect.value);
+const linkedIssues=issue?[issue]:issues.filter(x=>!respondent||(x.respondentIds||[]).includes(respondent.id));
+const issueIds=linkedIssues.map(x=>x.id);
+const linkedRespondents=respondent?[respondent]:respondents.filter(r=>!issue||((issue.respondentIds||[]).includes(r.id)||(issue.annexIds||[]).some(id=>(r.annexIds||[]).includes(id))));
+const relevantAnnexIds=new Set();
+linkedIssues.forEach(x=>(x.annexIds||[]).forEach(id=>relevantAnnexIds.add(id)));
+linkedRespondents.forEach(r=>(r.annexIds||[]).forEach(id=>relevantAnnexIds.add(id)));
+const linkedAnnexes=annexes.filter(a=>relevantAnnexIds.has(a.id));
+const relevantFactIds=new Set();
+linkedRespondents.forEach(r=>(r.factIds||[]).forEach(id=>relevantFactIds.add(id)));
+facts.forEach(f=>{if((f.annexIds||[]).some(id=>relevantAnnexIds.has(id)))relevantFactIds.add(f.id);});
+const linkedFacts=facts.filter(f=>relevantFactIds.has(f.id));
+const orphanFacts=facts.filter(f=>!linkedFacts.includes(f)&&(!issue&&!respondent));
+const countLinks=linkedFacts.length+linkedAnnexes.length+linkedRespondents.length+linkedIssues.length;
+const gaps=[];
+if(!linkedIssues.length)gaps.push("No legal issue is recorded or linked to the selected respondent.");
+linkedIssues.forEach((x,i)=>{
+if(!(x.legalBasis||"").trim()&&!(x.jurisprudence||"").trim())gaps.push("Issue "+(issues.indexOf(x)+1)+" has no recorded legal basis or jurisprudence.");
+if(!(x.annexIds||[]).length)gaps.push("Issue "+(issues.indexOf(x)+1)+" has no directly linked annex.");
+if(!(x.respondentIds||[]).length)gaps.push("Issue "+(issues.indexOf(x)+1)+" has no directly linked respondent.");
+});
+linkedRespondents.forEach(r=>{
+if(!(r.factIds||[]).length)gaps.push("Respondent "+(respondents.indexOf(r)+1)+" has no directly linked fact entry.");
+if(!(r.annexIds||[]).length)gaps.push("Respondent "+(respondents.indexOf(r)+1)+" has no directly linked annex.");
+if(!(r.act||"").trim())gaps.push("Respondent "+(respondents.indexOf(r)+1)+" has no specific act or omission recorded.");
+if(!(r.duty||"").trim())gaps.push("Respondent "+(respondents.indexOf(r)+1)+" has no specific official duty recorded.");
+});
+if(!linkedFacts.length)gaps.push("No fact entry is connected through the currently recorded links.");
+if(!linkedAnnexes.length)gaps.push("No annex is connected through the currently recorded links.");
+const card=(title,items,empty)=>'<div class="record"><h4>'+title+'</h4>'+(items.length?'<ul>'+items.map(x=>'<li>'+x+'</li>').join("")+'</ul>':'<p class="small">'+empty+'</p>')+'</div>';
+const factItems=linkedFacts.map(f=>'<strong>¶ '+(facts.indexOf(f)+1)+'</strong> '+esc(f.date||"Date not specified")+' — '+esc(f.description));
+const annexItems=linkedAnnexes.map(a=>'<strong>ANNEX "'+esc(a.label)+'"</strong> '+esc(a.title)+'<br><span class="small">Proposition: '+esc(a.proposition||"Not recorded")+' · Element link: '+esc(a.elementLink||"Not recorded")+'</span>');
+const respondentItems=linkedRespondents.map(r=>'<strong>'+esc(r.name)+'</strong> — '+esc(r.position||r.office||"Position not recorded")+'<br><span class="small">Act: '+esc(r.act||"Not recorded")+' · Duty: '+esc(r.duty||"Not recorded")+'</span>');
+const issueItems=linkedIssues.map(x=>'<strong>Issue '+(issues.indexOf(x)+1)+':</strong> '+esc(x.title||"Untitled")+'<br><span class="small">Legal basis: '+esc(x.legalBasis||"Not recorded")+'</span>');
+const authorityItems=laws.map(l=>'<strong>'+esc(l.type||"Authority")+':</strong> '+esc(l.title||"Untitled authority"));
+const gapItems=gaps.map(g=>esc(g));
+summary.innerHTML='<div class="record"><strong>Relationship overview</strong><p class="small">'+linkedFacts.length+' fact(s) · '+linkedAnnexes.length+' annex(es) · '+linkedIssues.length+' issue(s) · '+linkedRespondents.length+' respondent(s) · '+laws.length+' registered authority/authorities.</p><p class="small">These are recorded links, not a legal sufficiency assessment. Select filters above to inspect a narrower part of the case.</p></div>';
+out.innerHTML=card("1. Material facts",factItems,"No connected fact entries.")+card("2. Documentary evidence",annexItems,"No connected annexes.")+card("3. Legal issues and arguments",issueItems,"No matching legal issues.")+card("4. Individual respondents",respondentItems,"No matching respondents.")+card("5. Registered legal authorities",authorityItems,"No legal authorities registered in the case.")+card("6. Missing or incomplete connections",gapItems,"No obvious structural gaps detected by these limited checks. This does not establish completeness or legal sufficiency.");
+}
+function copyCaseRelationshipMap(){
+const issue=issues.find(x=>x.id===val("mapIssueFilter")),respondent=respondents.find(r=>r.id===val("mapRespondentFilter"));
+const selectedIssues=issue?[issue]:issues.filter(x=>!respondent||(x.respondentIds||[]).includes(respondent.id));
+const annexIds=new Set(),factIds=new Set();
+selectedIssues.forEach(x=>(x.annexIds||[]).forEach(id=>annexIds.add(id)));
+const selectedRespondents=respondent?[respondent]:respondents.filter(r=>!issue||(issue.respondentIds||[]).includes(r.id));
+selectedRespondents.forEach(r=>{(r.annexIds||[]).forEach(id=>annexIds.add(id));(r.factIds||[]).forEach(id=>factIds.add(id));});
+facts.forEach(f=>{if((f.annexIds||[]).some(id=>annexIds.has(id)))factIds.add(f.id);});
+const out=["MASTER CASE RELATIONSHIP MAP","Scope: "+(issue?issue.title:"All issues")+" | "+(respondent?respondent.name:"All respondents"),"\nFACTS"];
+facts.filter(f=>factIds.has(f.id)).forEach(f=>out.push("¶ "+(facts.indexOf(f)+1)+" ["+(f.date||"date not specified")+"] "+f.description));
+out.push("\nANNEXES");
+annexes.filter(a=>annexIds.has(a.id)).forEach(a=>out.push('ANNEX "'+a.label+'" '+a.title+"\nProposition: "+(a.proposition||"Not recorded")+"\nElement link: "+(a.elementLink||"Not recorded")+"\nLimitations: "+(a.limitations||"Not recorded")));
+out.push("\nLEGAL ISSUES");
+selectedIssues.forEach(x=>out.push(x.title+"\nLegal basis: "+(x.legalBasis||"Not recorded")+"\nArgument: "+(x.argument||"Not recorded")));
+out.push("\nRESPONDENTS");
+selectedRespondents.forEach(r=>out.push(r.name+"\nAct: "+(r.act||"Not recorded")+"\nDuty: "+(r.duty||"Not recorded")+"\nFacts linked: "+(r.factIds||[]).map(id=>{const f=facts.find(x=>x.id===id);return f?"¶ "+(facts.indexOf(f)+1):"";}).filter(Boolean).join(", ")+"\nAnnexes linked: "+(r.annexIds||[]).map(id=>{const a=annexes.find(x=>x.id===id);return a?'ANNEX "'+a.label+'"':"";}).filter(Boolean).join(", ")));
+out.push("\nCAUTION: This is a map of recorded relationships, not proof of facts, authenticity, admissibility, legal sufficiency or liability.");
 copyString(out.join("\n"));
 }
 
