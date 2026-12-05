@@ -583,7 +583,26 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 </section>
 
-<section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div>
+<section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div>
+<hr><h3>Chronology, Notice, Knowledge and Opportunity-to-Act Analyzer</h3>
+<p class="small notice">Record dated events and the evidence for notice, knowledge, authority, opportunity and response. The tool organizes the chronology; it does not infer actual knowledge, service, intent, neglect or liability from a date or position alone.</p>
+<div class="grid">
+<div><label>Event / notice date</label><input id="chrDate" placeholder="YYYY-MM-DD or exact date stated in source"></div>
+<div><label>Respondent concerned</label><select id="chrRespondent"><option value="">Select respondent (optional)</option></select></div>
+<div><label>Event type</label><select id="chrType"><option>Underlying event</option><option>Notice sent</option><option>Notice received</option><option>Meeting / instruction</option><option>Decision / approval</option><option>Opportunity to act</option><option>Action taken</option><option>Failure / inaction alleged</option><option>Correction / response</option><option>Other</option></select></div>
+<div><label>Source / annex reference</label><input id="chrSource" placeholder="Annex label, document, witness or record"></div>
+</div>
+<label>What happened? (neutral factual description)</label><textarea id="chrEvent" rows="3" placeholder="State the event without assuming motive or legal conclusion."></textarea>
+<label>Evidence of notice / receipt and date</label><textarea id="chrNotice" rows="2" placeholder="Who sent it, to whom, how, when, proof of service/receipt, acknowledgment or other basis."></textarea>
+<label>Basis for actual or constructive knowledge</label><textarea id="chrKnowledge" rows="2" placeholder="Identify evidence of personal knowledge; distinguish inference, official position and presumed knowledge."></textarea>
+<label>Authority / duty to act and its source</label><textarea id="chrAuthority" rows="2" placeholder="Specific statutory, regulatory, delegated or office authority and source."></textarea>
+<label>Opportunity and practical ability to act</label><textarea id="chrOpportunity" rows="2" placeholder="What action was available, when, within what period, and any constraints or impediments."></textarea>
+<label>Action taken / alleged inaction and supporting evidence</label><textarea id="chrResponse" rows="2" placeholder="Identify actual response, non-response, follow-up, referral, explanation or contrary record."></textarea>
+<label>Potential explanation / contrary evidence / unresolved issue</label><textarea id="chrAlternative" rows="2" placeholder="Good-faith explanation, lack of receipt, lack of authority, impossibility, delegation, later correction, conflicting dates, etc."></textarea>
+<label>Linked fact paragraph(s) and legal issue(s)</label><input id="chrLinks" placeholder="e.g. ¶¶ 4–6; Issue 2">
+<div class="actions"><button type="button" class="primary" onclick="addChronologyReview()">Add Chronology Entry</button><button type="button" class="secondary" onclick="runChronologyAnalysis()">Analyze Chronology</button><button type="button" class="secondary" onclick="copyChronologyAnalysis()">Copy Analysis</button><button type="button" class="secondary" onclick="exportChronologyAnalysis()">Export JSON</button></div>
+<div id="chronologySummary" class="notice small">No chronology analysis has been run.</div><div id="chronologyList"></div>
+<label>Chronology and accountability analysis report</label><textarea id="chronologyOutput" rows="14" readonly></textarea><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div>
 <hr><h3>Procedural Rules and Deadline Research Assistant</h3>
 <p class="small notice">This workspace organizes procedural research. It deliberately does not calculate or declare a filing deadline: computation depends on the exact rule, triggering event, service method, excluded days, holidays, suspensions and controlling decisions. Enter the verified rule and have the computation independently checked.</p>
 <div class="grid"><div><label>Forum / tribunal</label><input id="prdForum" placeholder="Name the court, agency or tribunal"></div><div><label>Proceeding / remedy</label><input id="prdProceeding" placeholder="Identify the exact proceeding or remedy"></div><div><label>Governing rule / provision</label><input id="prdRule" placeholder="Rule number, section, statute, circular or issuance"></div><div><label>Official source URL / reference</label><input id="prdSource" placeholder="Official source and specific section"></div><div><label>Triggering event</label><input id="prdTrigger" placeholder="e.g. receipt of decision, service of order"></div><div><label>Date of triggering event</label><input id="prdTriggerDate" type="date"></div><div><label>Period stated in the verified rule</label><input id="prdPeriod" placeholder="Transcribe period exactly; do not guess"></div><div><label>Counting method / rule on computation</label><input id="prdCounting" placeholder="Calendar days, working days, exclusions — cite source"></div><div><label>Service / filing method</label><input id="prdMethod" placeholder="Personal, registered mail, electronic, other"></div><div><label>Holidays, suspensions or special extensions</label><input id="prdExceptions" placeholder="List dates and controlling source"></div></div>
@@ -736,6 +755,7 @@ let aiDraft="";
 const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
+let chronologyReviews=[];
 let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
@@ -866,7 +886,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -921,6 +941,7 @@ proceduralReview,
 filingReadiness,
 learningJournal,
 contradictionReviews,
+chronologyReviews,
 composerDraft:val("composerDraft"),
 composerOptions,
 draftVersions,
@@ -1002,6 +1023,7 @@ proceduralReview=d.proceduralReview&&typeof d.proceduralReview==="object"?{...d.
 filingReadiness=d.filingReadiness&&typeof d.filingReadiness==="object"?JSON.parse(JSON.stringify(d.filingReadiness)):{};
 learningJournal=Array.isArray(d.learningJournal)?d.learningJournal:[];
 contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReviews:[];
+chronologyReviews=Array.isArray(d.chronologyReviews)?d.chronologyReviews:[];
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
@@ -1081,7 +1103,44 @@ if(String(currentId)===String(id))freshState();
 renderCases();
 }
 
+function renderChronologyReviews(){
+const sel=el("chrRespondent");if(sel){const prior=sel.value;sel.innerHTML='<option value="">Select respondent (optional)</option>'+respondents.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join("");if(respondents.some(r=>r.id===prior))sel.value=prior;}
+const box=el("chronologyList");if(!box)return;
+box.innerHTML=chronologyReviews.map((c,i)=>'<div class="record"><strong>'+(esc(c.date||"Undated"))+' — '+esc(c.type||"Event")+'</strong><p><b>Respondent:</b> '+esc(respondents.find(r=>r.id===c.respondentId)?.name||"Not linked")+'</p><p>'+esc(c.event||"No event description")+'</p><p class="small"><b>Source:</b> '+esc(c.source||"Not specified")+' · <b>Links:</b> '+esc(c.links||"None recorded")+'</p><button type="button" class="secondary" onclick="editChronologyReview('+i+')">Edit</button> <button type="button" class="danger" onclick="removeChronologyReview('+i+')">Remove</button></div>').join("")||'<p class="small">No chronology entries recorded.</p>';
+}
+function addChronologyReview(){
+const event=val("chrEvent").trim();if(!event){alert("Describe the event first.");return;}
+chronologyReviews.push({id:uid(),date:val("chrDate"),respondentId:val("chrRespondent"),type:val("chrType"),source:val("chrSource"),event,notice:val("chrNotice"),knowledge:val("chrKnowledge"),authority:val("chrAuthority"),opportunity:val("chrOpportunity"),response:val("chrResponse"),alternative:val("chrAlternative"),links:val("chrLinks")});
+["chrDate","chrSource","chrEvent","chrNotice","chrKnowledge","chrAuthority","chrOpportunity","chrResponse","chrAlternative","chrLinks"].forEach(k=>setVal(k,""));
+setVal("chrRespondent","");setVal("chrType","Underlying event");renderChronologyReviews();
+}
+function editChronologyReview(i){
+const c=chronologyReviews[i];if(!c)return;
+const keys=[["date","Event date"],["event","Event description"],["notice","Notice / receipt"],["knowledge","Basis for knowledge"],["authority","Authority / duty"],["opportunity","Opportunity to act"],["response","Action / inaction"],["alternative","Alternative / contrary evidence"],["source","Source"],["links","Fact / issue links"]];
+for(const [k,label] of keys){const v=prompt(label,c[k]||"");if(v===null)return;c[k]=v;}
+const respondent=prompt("Respondent name (exact; blank to unlink)",respondents.find(r=>r.id===c.respondentId)?.name||"");if(respondent===null)return;
+const match=respondents.find(r=>r.name.toLowerCase()===respondent.trim().toLowerCase());c.respondentId=match?match.id:"";
+renderChronologyReviews();
+}
+function removeChronologyReview(i){if(!confirm("Remove this chronology entry?"))return;chronologyReviews.splice(i,1);renderChronologyReviews();}
+function runChronologyAnalysis(){
+const sorted=chronologyReviews.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+const out=["CHRONOLOGY, NOTICE, KNOWLEDGE AND OPPORTUNITY-TO-ACT REVIEW","Case: "+(val("title")||"Not specified"),"Entries reviewed: "+sorted.length,""];
+const gaps=[];
+sorted.forEach((c,i)=>{
+const name=respondents.find(r=>r.id===c.respondentId)?.name||"Respondent not linked";
+out.push((i+1)+". "+(c.date||"UNDATED")+" — "+(c.type||"Event")+" — "+name,c.event||"No event description","Source: "+(c.source||"Not identified"),"Notice / receipt: "+(c.notice||"Not assessed"),"Knowledge basis: "+(c.knowledge||"Not assessed"),"Authority / duty: "+(c.authority||"Not assessed"),"Opportunity to act: "+(c.opportunity||"Not assessed"),"Action / inaction: "+(c.response||"Not assessed"),"Alternative / contrary evidence: "+(c.alternative||"Not assessed"),"Fact / issue links: "+(c.links||"None recorded"),"");
+[["source","Source evidence"],["notice","Notice / receipt"],["knowledge","Knowledge basis"],["authority","Authority / duty"],["opportunity","Opportunity to act"],["response","Action / inaction"],["alternative","Alternative / contrary evidence"]].forEach(([k,l])=>{if(!String(c[k]||"").trim())gaps.push("Entry "+(i+1)+" ("+(c.date||"undated")+"): "+l+" not addressed.");});
+if(!c.respondentId)gaps.push("Entry "+(i+1)+": no respondent linked.");
+});
+out.push("CHRONOLOGY GAPS",...(gaps.length?gaps.map((x,i)=>(i+1)+". "+x):["No blank review fields detected; this does not establish evidentiary sufficiency."]),"","HUMAN REVIEW QUESTIONS","1. Is the date supported by a primary or reliable source? Distinguish event date, document date, dispatch date and actual receipt date.","2. Is there proof that this particular respondent received notice? Check service, acknowledgment, routing, electronic delivery and applicable presumptions.","3. Does the evidence establish actual knowledge, or only an inference from office, position, circulation or constructive-notice doctrine? Cite the legal basis for any inference.","4. What specific legal duty and authority did the respondent have at the relevant time? Was it within the respondent's personal functions or delegated authority?","5. Was there a reasonable and legally sufficient opportunity to act? Identify deadlines, resources, constraints, referrals and intervening events.","6. What action was actually taken, by whom and when? Is an apparent omission contradicted by follow-up, corrective action or records?","7. Is there evidence of intent, bad faith or gross negligence where the charge requires it? Do not infer mental state solely from non-response.","8. Does the sequence support a causal connection between the alleged omission and the claimed consequence? What alternative causes exist?","","CAUTION","Chronological sequence alone does not prove receipt, knowledge, duty, opportunity, intent, neglect, causation or liability. Verify original records, service rules, applicable duties, defenses and the governing standard of proof.");
+const report=out.join("\n");setVal("chronologyOutput",report);const sum=el("chronologySummary");if(sum)sum.textContent="Entries reviewed: "+sorted.length+" · Review gaps: "+gaps.length+". Entries are sorted by their entered date text; verify date formats and source chronology.";
+window.pldaChronologyReport={format:"PLDA_CHRONOLOGY_NOTICE_KNOWLEDGE_REVIEW",version:1,created:new Date().toISOString(),caseId:currentId,entries:sorted,gaps,report};
+}
+function copyChronologyAnalysis(){if(!window.pldaChronologyReport)runChronologyAnalysis();copyString(val("chronologyOutput"));}
+function exportChronologyAnalysis(){if(!window.pldaChronologyReport)runChronologyAnalysis();downloadBlob(new Blob([JSON.stringify(window.pldaChronologyReport,null,2)],{type:"application/json"}),"PLDA_Chronology_Notice_Knowledge_Review.json");}
 function renderAll(){
+renderChronologyReviews();
 researchGapIssueList();
 refreshPleadingStressScope();
 renderAIWorkspace();
