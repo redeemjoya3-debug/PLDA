@@ -602,7 +602,28 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <label>Linked fact paragraph(s) and legal issue(s)</label><input id="chrLinks" placeholder="e.g. ¶¶ 4–6; Issue 2">
 <div class="actions"><button type="button" class="primary" onclick="addChronologyReview()">Add Chronology Entry</button><button type="button" class="secondary" onclick="runChronologyAnalysis()">Analyze Chronology</button><button type="button" class="secondary" onclick="copyChronologyAnalysis()">Copy Analysis</button><button type="button" class="secondary" onclick="exportChronologyAnalysis()">Export JSON</button></div>
 <div id="chronologySummary" class="notice small">No chronology analysis has been run.</div><div id="chronologyList"></div>
-<label>Chronology and accountability analysis report</label><textarea id="chronologyOutput" rows="14" readonly></textarea><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div>
+<label>Chronology and accountability analysis report</label><textarea id="chronologyOutput" rows="14" readonly></textarea><hr><h3>Causation, Damage and Consequence Analyzer</h3>
+<div class="notice small"><strong>Analytical safeguard:</strong> This workspace records a proposed causal theory, not a finding. An irregularity does not automatically establish injury, causation, damages or personal liability. The governing legal standard depends on the cause of action, administrative offense and requested relief.</div>
+<div class="grid">
+<div><label>Respondent concerned</label><select id="cauRespondent"><option value="">Select respondent</option></select></div>
+<div><label>Consequence category</label><select id="cauCategory"><option>Property / land</option><option>Financial / economic</option><option>Environmental</option><option>Public service / governance</option><option>Procedural / legal rights</option><option>Health / safety</option><option>Reputational</option><option>Other</option></select></div>
+<div><label>Event date / period</label><input id="cauDate" placeholder="Date or period"></div>
+<div><label>Linked chronology entry (optional)</label><input id="cauChronology" placeholder="Date, event or chronology reference"></div>
+</div>
+<label>Specific alleged act or omission attributable to this respondent</label><textarea id="cauAct" rows="2" placeholder="Identify the person's own act/omission, not merely their office or association."></textarea>
+<label>Resulting event or consequence</label><textarea id="cauConsequence" rows="2" placeholder="What happened as a result? Distinguish actual consequence from potential risk."></textarea>
+<label>Proposed causal chain / mechanism</label><textarea id="cauChain" rows="3" placeholder="Explain each proposed link from act/omission to event and consequence. Identify any inferential step."></textarea>
+<label>Evidence supporting each causal link (annex IDs, records, witnesses, data)</label><textarea id="cauEvidence" rows="3" placeholder="Map evidence to each link; identify source, date and paragraph/page."></textarea>
+<label>Actual injury, prejudice, loss or public harm (quantify where supportable)</label><textarea id="cauHarm" rows="2" placeholder="State who suffered what, when, extent/value, and whether actual, continuing or only potential."></textarea>
+<label>Proof and measurement of the consequence</label><textarea id="cauProof" rows="2" placeholder="Official records, inspection, accounting, testimony, expert assessment, environmental data, etc."></textarea>
+<label>Alternative causes, concurrent causes or intervening acts</label><textarea id="cauAlternatives" rows="3" placeholder="Independent decisions, third-party conduct, natural events, pre-existing conditions, other causes, or contrary evidence."></textarea>
+<label>Foreseeability / scope of risk (if relevant to governing legal theory)</label><textarea id="cauForeseeability" rows="2" placeholder="Explain relevance only if the applicable legal standard requires it."></textarea>
+<label>Mitigation, correction, restoration or later cure</label><textarea id="cauMitigation" rows="2" placeholder="What was done, by whom, when, and what harm remains?"></textarea>
+<label>Legal basis for requested relief, administrative consequence or sanction</label><textarea id="cauLegal" rows="2" placeholder="Identify the exact law/rule, elements, authority and basis for the particular relief."></textarea>
+<label>Proof gaps, limitations and human assessment</label><textarea id="cauGaps" rows="3" placeholder="What remains unproved? What further record or witness is needed?"></textarea>
+<div class="actions"><button type="button" class="primary" onclick="addCausationReview()">Add Causation Review</button><button type="button" class="secondary" onclick="runCausationAnalysis()">Analyze Causation / Consequence</button><button type="button" class="secondary" onclick="copyCausationAnalysis()">Copy Analysis</button><button type="button" class="secondary" onclick="exportCausationAnalysis()">Export JSON</button></div>
+<div id="causationSummary" class="notice small">No causation review has been run.</div><div id="causationList"></div>
+<label>Causation, damage and consequence analysis report</label><textarea id="causationOutput" rows="14" readonly></textarea><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div>
 <hr><h3>Procedural Rules and Deadline Research Assistant</h3>
 <p class="small notice">This workspace organizes procedural research. It deliberately does not calculate or declare a filing deadline: computation depends on the exact rule, triggering event, service method, excluded days, holidays, suspensions and controlling decisions. Enter the verified rule and have the computation independently checked.</p>
 <div class="grid"><div><label>Forum / tribunal</label><input id="prdForum" placeholder="Name the court, agency or tribunal"></div><div><label>Proceeding / remedy</label><input id="prdProceeding" placeholder="Identify the exact proceeding or remedy"></div><div><label>Governing rule / provision</label><input id="prdRule" placeholder="Rule number, section, statute, circular or issuance"></div><div><label>Official source URL / reference</label><input id="prdSource" placeholder="Official source and specific section"></div><div><label>Triggering event</label><input id="prdTrigger" placeholder="e.g. receipt of decision, service of order"></div><div><label>Date of triggering event</label><input id="prdTriggerDate" type="date"></div><div><label>Period stated in the verified rule</label><input id="prdPeriod" placeholder="Transcribe period exactly; do not guess"></div><div><label>Counting method / rule on computation</label><input id="prdCounting" placeholder="Calendar days, working days, exclusions — cite source"></div><div><label>Service / filing method</label><input id="prdMethod" placeholder="Personal, registered mail, electronic, other"></div><div><label>Holidays, suspensions or special extensions</label><input id="prdExceptions" placeholder="List dates and controlling source"></div></div>
@@ -756,6 +777,7 @@ const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
 let chronologyReviews=[];
+let causationReviews=[];
 let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
@@ -886,7 +908,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -942,6 +964,7 @@ filingReadiness,
 learningJournal,
 contradictionReviews,
 chronologyReviews,
+causationReviews,
 composerDraft:val("composerDraft"),
 composerOptions,
 draftVersions,
@@ -1024,6 +1047,7 @@ filingReadiness=d.filingReadiness&&typeof d.filingReadiness==="object"?JSON.pars
 learningJournal=Array.isArray(d.learningJournal)?d.learningJournal:[];
 contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReviews:[];
 chronologyReviews=Array.isArray(d.chronologyReviews)?d.chronologyReviews:[];
+causationReviews=Array.isArray(d.causationReviews)?d.causationReviews:[];
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
@@ -1139,8 +1163,41 @@ window.pldaChronologyReport={format:"PLDA_CHRONOLOGY_NOTICE_KNOWLEDGE_REVIEW",ve
 }
 function copyChronologyAnalysis(){if(!window.pldaChronologyReport)runChronologyAnalysis();copyString(val("chronologyOutput"));}
 function exportChronologyAnalysis(){if(!window.pldaChronologyReport)runChronologyAnalysis();downloadBlob(new Blob([JSON.stringify(window.pldaChronologyReport,null,2)],{type:"application/json"}),"PLDA_Chronology_Notice_Knowledge_Review.json");}
+
+function renderCausationReviews(){
+const sel=el("cauRespondent");if(sel){const prior=sel.value;sel.innerHTML='<option value="">Select respondent</option>'+respondents.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join("");if(respondents.some(r=>r.id===prior))sel.value=prior;}
+const box=el("causationList");if(!box)return;
+box.innerHTML=causationReviews.map((c,i)=>'<div class="record"><strong>'+(esc(c.category||"Consequence"))+' — '+esc(c.consequence||"Consequence not stated")+'</strong><p><b>Respondent:</b> '+esc(respondents.find(r=>String(r.id)===String(c.respondentId))?.name||"Not linked")+' | <b>Date:</b> '+esc(c.date||"Not stated")+'</p><p><b>Alleged act:</b> '+esc(c.act||"Not stated")+'</p><p><b>Proposed causal chain:</b> '+esc(c.chain||"Not stated")+'</p><div class="actions"><button type="button" class="secondary" onclick="editCausationReview('+i+')">Edit</button><button type="button" class="danger" onclick="removeCausationReview('+i+')">Remove</button></div></div>').join("")||'<p class="small">No causation reviews recorded.</p>';
+}
+function addCausationReview(){
+const act=val("cauAct").trim(),consequence=val("cauConsequence").trim();if(!act||!consequence){alert("Enter the respondent-specific act/omission and the resulting event or consequence.");return;}
+causationReviews.push({id:uid(),respondentId:val("cauRespondent"),category:val("cauCategory"),date:val("cauDate"),chronology:val("cauChronology"),act,consequence,chain:val("cauChain"),evidence:val("cauEvidence"),harm:val("cauHarm"),proof:val("cauProof"),alternatives:val("cauAlternatives"),foreseeability:val("cauForeseeability"),mitigation:val("cauMitigation"),legal:val("cauLegal"),gaps:val("cauGaps")});
+["cauDate","cauChronology","cauAct","cauConsequence","cauChain","cauEvidence","cauHarm","cauProof","cauAlternatives","cauForeseeability","cauMitigation","cauLegal","cauGaps"].forEach(k=>setVal(k,""));setVal("cauRespondent","");renderCausationReviews();
+}
+function editCausationReview(i){
+const c=causationReviews[i];if(!c)return;
+const keys=[["date","Event date / period"],["chronology","Linked chronology entry"],["act","Specific act / omission"],["consequence","Resulting consequence"],["chain","Proposed causal chain"],["evidence","Evidence for each link"],["harm","Actual injury / prejudice / loss"],["proof","Proof / measurement"],["alternatives","Alternative / intervening causes"],["foreseeability","Foreseeability / scope of risk"],["mitigation","Mitigation / correction"],["legal","Legal basis for relief / sanction"],["gaps","Proof gaps / human assessment"]];
+for(const [k,label] of keys){const v=prompt(label,c[k]||"");if(v===null)return;c[k]=v;}
+const rn=prompt("Respondent name (exact; blank to unlink)",respondents.find(r=>String(r.id)===String(c.respondentId))?.name||"");if(rn===null)return;const match=respondents.find(r=>r.name.toLowerCase()===rn.trim().toLowerCase());c.respondentId=match?match.id:"";
+const cat=prompt("Consequence category",c.category||"Other");if(cat!==null)c.category=cat;renderCausationReviews();
+}
+function removeCausationReview(i){if(!confirm("Remove this causation review?"))return;causationReviews.splice(i,1);renderCausationReviews();}
+function runCausationAnalysis(){
+const report=["CAUSATION, DAMAGE AND CONSEQUENCE REVIEW","Generated: "+new Date().toLocaleString(),"","This is a structured issue-spotting aid, not a finding of causation, damages or liability. Apply the legal standard governing the particular claim, administrative offense and relief."];
+let gaps=0;
+causationReviews.forEach((c,i)=>{const respondent=respondents.find(r=>String(r.id)===String(c.respondentId));const checks=[["Respondent-specific link",!!respondent],["Specific act / omission",!!c.act],["Identified consequence",!!c.consequence],["Causal mechanism explained",!!c.chain],["Evidence mapped to causal links",!!c.evidence],["Actual harm / potential risk distinguished",!!c.harm],["Proof / measurement identified",!!c.proof],["Alternative or intervening causes considered",!!c.alternatives],["Mitigation / correction addressed",!!c.mitigation],["Legal basis for relief / sanction identified",!!c.legal],["Proof gaps recorded",!!c.gaps]];
+report.push("","REVIEW "+(i+1)+" — "+(c.category||"Consequence"),"Respondent: "+(respondent?.name||"NOT LINKED"),"Date / period: "+(c.date||"Not stated"),"Alleged act / omission: "+(c.act||"Not stated"),"Resulting consequence: "+(c.consequence||"Not stated"),"Proposed causal chain: "+(c.chain||"Not stated"),"Evidence: "+(c.evidence||"Not stated"),"Actual harm / prejudice / loss: "+(c.harm||"Not stated"),"Proof / measurement: "+(c.proof||"Not stated"),"Alternative / intervening causes: "+(c.alternatives||"Not addressed"),"Foreseeability / scope of risk: "+(c.foreseeability||"Not addressed / possibly inapplicable"),"Mitigation / correction: "+(c.mitigation||"Not addressed"),"Legal basis: "+(c.legal||"Not stated"),"Human assessment / gaps: "+(c.gaps||"Not stated"),"Coverage checklist:");
+checks.forEach(x=>{report.push((x[1]?"[RECORDED] ":"[GAP] ")+x[0]);if(!x[1])gaps++;});
+});
+report.push("","NEUTRAL QUESTIONS FOR HUMAN REVIEW","1. What is the applicable legal test for factual and legal causation in this proceeding? Do not assume tort concepts apply identically to every administrative charge or remedy.","2. What evidence supports each link in the proposed chain, and which links remain inferential?","3. Would the consequence have occurred absent the alleged act or omission, where that inquiry is legally relevant?","4. Are there concurrent causes, intervening acts, independent decisions, third-party conduct or pre-existing conditions?","5. Is the claimed injury actual, continuing, measurable, speculative or merely a potential risk? Is an irregularity being incorrectly equated with damage?","6. Is the consequence attributable to this respondent individually, rather than solely to an office, agency or collective process?","7. What standard and quantum of proof apply? Are source records authentic, complete and admissible?","8. Has mitigation, correction or restoration reduced or eliminated any consequence? Is any loss being counted twice?","9. Does the cited law authorize the particular relief or sanction, and is the proposed consequence proportionate and supported by its elements?","10. What further witness, official record, inspection, expert assessment or accounting is needed?","", "Total identified coverage gaps: "+gaps,"A checklist gap is a prompt for review, not proof that causation or damage is absent. A completed field is not proof that the proposition is true.");
+window.pldaCausationReport={created:new Date().toISOString(),entries:causationReviews,report:report.join("\n")};setVal("causationOutput",report.join("\n"));el("causationSummary").textContent=causationReviews.length+" review(s) analyzed; "+gaps+" coverage gap(s) flagged. No automated finding of causation or liability is made.";
+}
+function copyCausationAnalysis(){if(!window.pldaCausationReport)runCausationAnalysis();copyString(val("causationOutput"));}
+function exportCausationAnalysis(){if(!window.pldaCausationReport)runCausationAnalysis();downloadBlob(new Blob([JSON.stringify(window.pldaCausationReport,null,2)],{type:"application/json"}),"PLDA_Causation_Damage_Consequence_Review.json");}
+
 function renderAll(){
 renderChronologyReviews();
+renderCausationReviews();
 researchGapIssueList();
 refreshPleadingStressScope();
 renderAIWorkspace();
