@@ -606,6 +606,33 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 <div class="actions"><button class="primary" type="button" onclick="renderCaseRelationshipMap()">Refresh Relationship Map</button><button class="secondary" type="button" onclick="copyCaseRelationshipMap()">Copy Case Relationship Map</button></div>
 <div id="caseRelationshipSummary"></div><div id="caseRelationshipMap"></div>
+
+<hr><h3>Draft Version History and Comparison</h3>
+<p class="small notice">Preserve snapshots of pleadings, arguments, factual statements, or other drafts at different stages. Compare two saved versions to identify textual additions, deletions, and unchanged lines. PLDA does not decide whether a change is legally material or advisable.</p>
+<label>Version label / description</label>
+<input id="versionLabel" placeholder="e.g. Original complaint-affidavit / Revised after legal review">
+<label>Text to preserve as a version</label>
+<textarea id="versionSourceText" rows="10" placeholder="Paste an earlier draft here, or use Copy Current Composer Draft below."></textarea>
+<div class="actions">
+<button class="secondary" type="button" onclick="loadCurrentComposerForVersion()">Copy Current Composer Draft into Version Box</button>
+<button class="primary" type="button" onclick="saveDraftVersion()">Save Version Snapshot</button>
+</div>
+<div id="draftVersionList"></div>
+<div class="record">
+<strong>Compare two saved versions</strong>
+<div class="grid">
+<div><label>Earlier version</label><select id="versionOldSelect"></select></div>
+<div><label>Later version</label><select id="versionNewSelect"></select></div>
+</div>
+<div class="actions">
+<button class="primary" type="button" onclick="compareDraftVersions()">Compare Selected Versions</button>
+<button class="secondary" type="button" onclick="copyDraftVersionDiff()">Copy Comparison</button>
+<button class="secondary" type="button" onclick="exportDraftVersionDiff()">Export Comparison (.json)</button>
+</div>
+<div id="draftVersionSummary" class="notice small">Save at least two versions to compare changes.</div>
+<div id="draftVersionDiff"></div>
+</div>
+<p class="small">Snapshots are saved with this case in local browser storage. They are not automatic backups; save the case after recording versions and export regular case backups. Up to 50 snapshots are retained per case.</p>
 <hr><h3>Pleading Assembly and Document Composer</h3>
 <p class="small notice">Assembles a working draft from information already entered in this case. Source entries are copied as recorded; the Composer does not verify facts, create legal arguments, or determine which formalities apply. Review every section and governing filing rules before use.</p>
 <div class="record">
@@ -665,6 +692,8 @@ let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
 let composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
+let draftVersions=[];
+let versionDiffLast=[];
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -791,6 +820,9 @@ laws=[];
 auditFindings=[];auditHistory=[];proceduralReview={};contradictionReviews=[];
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
+draftVersions=[];versionDiffLast=[];
+if(el("versionSourceText"))el("versionSourceText").value="";
+renderDraftVersions();
 clearContradictionForm();
 nextAnnexNumber=1;
 clearProceduralReviewFields();
@@ -840,6 +872,7 @@ proceduralReview,
 contradictionReviews,
 composerDraft:val("composerDraft"),
 composerOptions,
+draftVersions,
 nextAnnexNumber,
 aiDraft:val("aiReturnedDraft"),
 updated:new Date().toISOString(),
@@ -919,6 +952,8 @@ contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReview
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
+draftVersions=Array.isArray(d.draftVersions)?d.draftVersions:[];
+renderDraftVersions();
 renderProceduralReview();
 renderContradictions();
 aiDraft=typeof d.aiDraft==="string"?d.aiDraft:"";
@@ -1004,6 +1039,7 @@ renderLaws();
 renderCaseTheory();
 renderCaseRelationshipMap();
 renderComposerControls();
+renderDraftVersions();
 }
 
 /* PROJECT AND REGULATORY DETAILS */
@@ -2427,6 +2463,51 @@ copyString(out.join("\n"));
 
 
 function renderComposerControls(){Object.keys(composerOptions).forEach(k=>{const c=el("cmp"+k.charAt(0).toUpperCase()+k.slice(1));if(c)c.checked=!!composerOptions[k];});if(el("composerDraft")&&el("composerDraft").value!==composerDraft)el("composerDraft").value=composerDraft;}
+
+function loadCurrentComposerForVersion(){const t=val("composerDraft");if(!t.trim()){alert("There is no assembled Composer draft to copy.");return;}setVal("versionSourceText",t);if(!val("versionLabel").trim())setVal("versionLabel","Composer draft — "+new Date().toLocaleString());}
+function saveDraftVersion(){
+const textValue=val("versionSourceText");
+if(!textValue.trim()){alert("Enter or copy draft text before saving a version.");return;}
+const label=val("versionLabel").trim()||"Draft version "+(draftVersions.length+1);
+draftVersions.push({id:uid(),label,text:textValue,created:new Date().toISOString()});
+if(draftVersions.length>50)draftVersions=draftVersions.slice(-50);
+setVal("versionLabel","");
+setVal("versionSourceText","");
+versionDiffLast=[];
+renderDraftVersions();
+if(el("draftVersionSummary"))el("draftVersionSummary").textContent="Version snapshot saved. Save the case to retain this snapshot.";
+}
+function renderDraftVersions(){
+const list=el("draftVersionList");
+if(list)list.innerHTML=draftVersions.length?draftVersions.map((v,i)=>'<div class="record"><strong>'+esc(v.label)+'</strong><p class="small">'+esc(v.created||"Date not recorded")+' · '+String((v.text||"").length)+' characters</p><button class="secondary" type="button" onclick="loadDraftVersion('+i+')">Load into version box</button> <button class="danger" type="button" onclick="deleteDraftVersion('+i+')">Delete snapshot</button></div>').join(""):'<p class="small">No version snapshots saved for this case.</p>';
+["versionOldSelect","versionNewSelect"].forEach(id=>{const sel=el(id);if(!sel)return;const old=sel.value;sel.innerHTML='<option value="">Select a saved version</option>'+draftVersions.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.label)+' — '+esc(v.created||"")+'</option>').join("");if(draftVersions.some(v=>v.id===old))sel.value=old;});
+}
+function loadDraftVersion(i){const v=draftVersions[i];if(!v)return;setVal("versionLabel",v.label);setVal("versionSourceText",v.text);if(el("draftVersionSummary"))el("draftVersionSummary").textContent="Snapshot loaded into the version box. Saving it again creates a separate snapshot.";}
+function deleteDraftVersion(i){const v=draftVersions[i];if(!v)return;if(!confirm("Delete this saved version snapshot? This does not affect the current Composer draft."))return;draftVersions.splice(i,1);versionDiffLast=[];renderDraftVersions();if(el("draftVersionDiff"))el("draftVersionDiff").innerHTML="";if(el("draftVersionSummary"))el("draftVersionSummary").textContent="Snapshot deleted from the current case workspace. Save the case to retain the change.";}
+function compareDraftVersions(){
+const old=draftVersions.find(v=>v.id===val("versionOldSelect")),next=draftVersions.find(v=>v.id===val("versionNewSelect"));
+if(!old||!next){alert("Select both an earlier and a later version.");return;}
+if(old.id===next.id){alert("Choose two different versions.");return;}
+const a=String(old.text||"").split(/\r?\n/),b=String(next.text||"").split(/\r?\n/);
+if(a.length*b.length>250000){alert("These drafts are too large for the line-by-line comparison. Compare shorter sections separately.");return;}
+const dp=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+for(let i=a.length-1;i>=0;i--){for(let j=b.length-1;j>=0;j--){dp[i][j]=a[i]===b[j]?1+dp[i+1][j+1]:Math.max(dp[i+1][j],dp[i][j+1]);}}
+const out=[];let i=0,j=0;
+while(i<a.length&&j<b.length){
+if(a[i]===b[j]){out.push({type:"unchanged",text:a[i]});i++;j++;}
+else if(dp[i+1][j]>=dp[i][j+1]){out.push({type:"removed",text:a[i]});i++;}
+else{out.push({type:"added",text:b[j]});j++;}
+}
+while(i<a.length){out.push({type:"removed",text:a[i++]});}
+while(j<b.length){out.push({type:"added",text:b[j++]});}
+versionDiffLast=out.map(x=>({...x}));
+const added=out.filter(x=>x.type==="added").length,removed=out.filter(x=>x.type==="removed").length,unchanged=out.filter(x=>x.type==="unchanged").length;
+if(el("draftVersionSummary"))el("draftVersionSummary").textContent="Comparing “"+old.label+"” with “"+next.label+"”: "+added+" added line(s), "+removed+" removed line(s), "+unchanged+" unchanged line(s). Line-based textual comparison only.";
+if(el("draftVersionDiff"))el("draftVersionDiff").innerHTML=out.map(x=>'<div class="record" style="white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid '+(x.type==="added"?"#27834b":x.type==="removed"?"#b23b3b":"#cbd5e1")+';background:'+(x.type==="added"?"#effaf2":x.type==="removed"?"#fff2f2":"#fff")+'"><strong>'+({added:"ADDED",removed:"REMOVED",unchanged:"UNCHANGED"}[x.type])+'</strong>\n'+esc(x.text||" ")+'</div>').join("");
+}
+function copyDraftVersionDiff(){if(!versionDiffLast.length){alert("Run a comparison first.");return;}copyString(versionDiffLast.map(x=>({added:"+ ",removed:"- ",unchanged:"  "}[x.type])+x.text).join("\n"));}
+function exportDraftVersionDiff(){if(!versionDiffLast.length){alert("Run a comparison first.");return;}const old=draftVersions.find(v=>v.id===val("versionOldSelect")),next=draftVersions.find(v=>v.id===val("versionNewSelect"));const data={report:"PLDA_DRAFT_VERSION_COMPARISON",generated:new Date().toISOString(),earlierVersion:old?{label:old.label,created:old.created}:null,laterVersion:next?{label:next.label,created:next.created}:null,warning:"Textual line comparison only; no assessment of legal materiality or correctness.",changes:versionDiffLast};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"PLDA_Draft_Version_Comparison.json");}
+
 function setComposerOption(key,checked){composerOptions[key]=!!checked;}
 function composerSection(title,content){return title+"\n\n"+(content&&String(content).trim()?String(content).trim():"[TO BE COMPLETED / REVIEWED]")+"\n\n";}
 function buildComposerText(){
