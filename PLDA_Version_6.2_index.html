@@ -808,6 +808,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div id="composerStatus" class="small"></div>
 
 <div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="masterNarrativeAnalyzer" class="record"><h3>Master Case Theory and Narrative Consistency Analyzer</h3><p class="small notice">This workspace examines whether the recorded facts, chronology, evidence, respondent-specific conduct, legal issues and requested relief form a coherent theory. It does not decide what happened, infer intent, or determine liability. Complete the human-authored theory fields, then run the consistency review.</p><label>Central case theory / concise narrative</label><textarea id="narrativeTheory" rows="4" placeholder="State the central theory in neutral, fact-grounded terms." oninput="syncNarrativeReview()"></textarea><label>Central material proposition to be established</label><textarea id="narrativeCentral" rows="3" oninput="syncNarrativeReview()"></textarea><label>Proposed causal chain from events to alleged violation and consequence</label><textarea id="narrativeCausal" rows="3" oninput="syncNarrativeReview()"></textarea><label>Alternative explanations and contrary account to be addressed</label><textarea id="narrativeAlternatives" rows="3" oninput="syncNarrativeReview()"></textarea><label>Why the requested relief follows from the alleged facts and legal grounds</label><textarea id="narrativeRelief" rows="3" oninput="syncNarrativeReview()"></textarea><label>Human assessment / unresolved narrative concerns</label><textarea id="narrativeHuman" rows="3" oninput="syncNarrativeReview()"></textarea><div class="actions"><button type="button" class="primary" onclick="saveNarrativeReview()">Save Narrative Fields</button><button type="button" class="secondary" onclick="runMasterNarrativeAudit()">Analyze Case Narrative</button><button type="button" class="secondary" onclick="copyMasterNarrativeReport()">Copy Report</button><button type="button" class="secondary" onclick="exportMasterNarrativeReport()">Export JSON</button></div><div id="masterNarrativeSummary" class="record"></div><div id="masterNarrativeFindings"></div><label>Consolidated narrative consistency report</label><textarea id="masterNarrativeOutput" rows="18" readonly></textarea></div>
+<div id="masterPrayerReliefAnalyzer" class="record"><h3>Master Legal Theory-to-Prayer and Relief Sufficiency Analyzer</h3><p class="small notice">Examine each requested remedy separately. Connect the relief to its legal authority, factual predicates, relevant issue, respondent, supporting evidence, proper forum and requested scope. This is a structured research and drafting review, not a legal determination that a remedy is available.</p><div class="grid two"><div><label>Relief / remedy category</label><select id="reliefCategory"><option value="">Select category</option><option>Investigation / fact-finding</option><option>Administrative action / disciplinary proceeding</option><option>Preventive / interim measure</option><option>Corrective action / compliance</option><option>Restitution / restoration</option><option>Compensation / damages</option><option>Declaration / determination</option><option>Injunction / prohibition</option><option>Referral / endorsement</option><option>Other / specify</option></select></div><div><label>Related legal issue</label><select id="reliefIssue"></select></div><div><label>Respondent / responsible office</label><select id="reliefRespondent"></select></div><div><label>Forum / authority requested to act</label><input id="reliefForum" placeholder="Identify the proper tribunal, agency or official"></div></div><label>Exact relief requested</label><textarea id="reliefRequested" rows="3" placeholder="State the precise action or remedy sought."></textarea><label>Specific legal basis and source</label><textarea id="reliefLegalBasis" rows="3" placeholder="Identify statute, rule, section and verified source."></textarea><label>Factual predicates / material allegations necessary for this relief</label><textarea id="reliefPredicates" rows="3"></textarea><label>Supporting facts, annexes and exact references</label><textarea id="reliefEvidence" rows="3" placeholder="Identify fact IDs, annex labels, page/paragraph and proposition supported."></textarea><label>Why this respondent or authority is legally responsible / empowered</label><textarea id="reliefResponsibility" rows="3"></textarea><label>Scope, proportionality, conditions and limits</label><textarea id="reliefScope" rows="3"></textarea><label>Alternative or narrower relief, if primary relief is unavailable</label><textarea id="reliefAlternative" rows="2"></textarea><label>Contrary authority, procedural concern or unresolved research</label><textarea id="reliefConcerns" rows="3"></textarea><div class="actions"><button type="button" class="primary" onclick="addPrayerRelief()">Add Relief Record</button><button type="button" class="secondary" onclick="clearPrayerReliefForm()">Clear Form</button><button type="button" class="secondary" onclick="runPrayerReliefAudit()">Run Relief Sufficiency Review</button><button type="button" class="secondary" onclick="copyPrayerReliefReport()">Copy Report</button><button type="button" class="secondary" onclick="exportPrayerReliefReport()">Export JSON</button></div><div id="prayerReliefRecords"></div><div id="prayerReliefSummary" class="record"></div><label>Consolidated prayer and relief review</label><textarea id="prayerReliefOutput" rows="18" readonly></textarea></div>
 <div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
@@ -848,6 +849,7 @@ let witnessReviews=[];
 let analyzerPdfDocuments={};
 let documentComparisons=[];
 let evidenceTraceRecords=[];
+let prayerReliefEntries=[];
 let narrativeReview={theory:"",centralProposition:"",causalChain:"",alternativeExplanations:"",reliefRationale:"",humanAssessment:""};
 let proceduralReview={};
 let contradictionReviews=[];
@@ -979,7 +981,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];witnessReviews=[];analyzerPdfDocuments={};documentComparisons=[];evidenceTraceRecords=[];narrativeReview={theory:"",centralProposition:"",causalChain:"",alternativeExplanations:"",reliefRationale:"",humanAssessment:""};
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];witnessReviews=[];analyzerPdfDocuments={};documentComparisons=[];evidenceTraceRecords=[];prayerReliefEntries=[];narrativeReview={theory:"",centralProposition:"",causalChain:"",alternativeExplanations:"",reliefRationale:"",humanAssessment:""};
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -1040,6 +1042,7 @@ witnessReviews,
 analyzerPdfDocuments,
 documentComparisons,
 evidenceTraceRecords,
+prayerReliefEntries,
 narrativeReview,
 composerDraft:val("composerDraft"),
 composerOptions,
@@ -1128,6 +1131,7 @@ witnessReviews=Array.isArray(d.witnessReviews)?d.witnessReviews:[];
 analyzerPdfDocuments=d.analyzerPdfDocuments&&typeof d.analyzerPdfDocuments==="object"?d.analyzerPdfDocuments:{};
 documentComparisons=Array.isArray(d.documentComparisons)?d.documentComparisons:[];
 evidenceTraceRecords=Array.isArray(d.evidenceTraceRecords)?d.evidenceTraceRecords:[];
+prayerReliefEntries=Array.isArray(d.prayerReliefEntries)?d.prayerReliefEntries:[];
 narrativeReview=d.narrativeReview&&typeof d.narrativeReview==="object"?{...narrativeReview,...d.narrativeReview}: {...narrativeReview};
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
@@ -1510,6 +1514,55 @@ b.addEventListener("click",()=>pldaOpenHelp(title));h.appendChild(b);
 });
 }
 
+
+function renderPrayerReliefAnalyzer(){
+const sets=[["reliefIssue",issues.map((x,i)=>({id:x.id,label:"Issue "+(i+1)+" — "+(x.title||"Untitled")})),"Select related issue"],["reliefRespondent",respondents.map((x,i)=>({id:x.id,label:"Respondent "+(i+1)+" — "+x.name})),"Select respondent / office"]];
+sets.forEach(([id,items,placeholder])=>{const e=el(id);if(!e)return;const old=e.value;e.innerHTML='<option value="">'+placeholder+'</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join("");if(items.some(x=>x.id===old))e.value=old;});
+el("prayerReliefRecords").innerHTML=prayerReliefEntries.map((r,i)=>'<div class="record"><strong>Relief '+(i+1)+' — '+esc(r.category||"Unclassified")+'</strong><p>'+esc(r.requested||"No exact relief entered")+'</p><p class="small">Issue: '+esc(r.issueTitle||"Not linked")+' · Respondent: '+esc(r.respondentName||"Not linked")+' · Forum: '+esc(r.forum||"Not specified")+'</p><p><strong>Legal basis:</strong> '+esc(r.legalBasis||"Not recorded")+'</p><p><strong>Factual predicates:</strong> '+esc(r.predicates||"Not recorded")+'</p><p><strong>Evidence:</strong> '+esc(r.evidence||"Not recorded")+'</p><p><strong>Scope / limits:</strong> '+esc(r.scope||"Not recorded")+'</p><button type="button" class="secondary" onclick="editPrayerRelief('+i+')">Edit</button> <button type="button" class="danger" onclick="removePrayerRelief('+i+')">Remove</button></div>').join("")||'<p class="small">No individual relief records have been entered.</p>';
+}
+function addPrayerRelief(){
+const requested=val("reliefRequested").trim();if(!requested){alert("Describe the exact relief requested.");return;}
+const issue=issues.find(x=>x.id===val("reliefIssue")),respondent=respondents.find(x=>x.id===val("reliefRespondent"));
+prayerReliefEntries.push({id:uid(),category:val("reliefCategory"),issueId:issue?.id||"",issueTitle:issue?.title||"",respondentId:respondent?.id||"",respondentName:respondent?.name||"",forum:val("reliefForum"),requested,legalBasis:val("reliefLegalBasis"),predicates:val("reliefPredicates"),evidence:val("reliefEvidence"),responsibility:val("reliefResponsibility"),scope:val("reliefScope"),alternative:val("reliefAlternative"),concerns:val("reliefConcerns"),created:new Date().toISOString()});
+clearPrayerReliefForm();renderPrayerReliefAnalyzer();
+}
+function clearPrayerReliefForm(){["reliefCategory","reliefIssue","reliefRespondent","reliefForum","reliefRequested","reliefLegalBasis","reliefPredicates","reliefEvidence","reliefResponsibility","reliefScope","reliefAlternative","reliefConcerns"].forEach(id=>setVal(id,""));}
+function editPrayerRelief(i){const r=prayerReliefEntries[i];if(!r)return;const fields=[["requested","Exact relief"],["legalBasis","Legal basis"],["predicates","Factual predicates"],["evidence","Supporting evidence"],["responsibility","Respondent / authority connection"],["scope","Scope and proportionality"],["alternative","Alternative relief"],["concerns","Contrary authority / concerns"],["forum","Forum / authority"]];for(const pair of fields){const v=prompt("Edit "+pair[0]+":",r[pair[0]]||"");if(v===null)return;r[pair[0]]=v;}const c=prompt("Relief category:",r.category||"");if(c===null)return;r.category=c;renderPrayerReliefAnalyzer();}
+function removePrayerRelief(i){if(!confirm("Remove this relief record?"))return;prayerReliefEntries.splice(i,1);renderPrayerReliefAnalyzer();}
+function buildPrayerReliefAudit(){
+const findings=[],add=(level,title,detail)=>findings.push({level,title,detail});
+if(!prayerReliefEntries.length)add("High priority","No individual relief records entered","Break the prayer into distinct remedies and assess each one separately. The general Case Details relief text remains a draft source, not an analyzed relief matrix.");
+prayerReliefEntries.forEach((r,i)=>{
+const n=i+1;
+if(!r.requested.trim())add("High priority","Relief "+n+" has no precise wording","State exactly what action or remedy is requested.");
+if(!r.legalBasis.trim())add("High priority","Relief "+n+" has no identified legal basis","Research the specific statutory, regulatory or procedural authority authorizing this remedy.");
+if(!r.predicates.trim())add("High priority","Relief "+n+" has no stated factual predicates","Identify the material allegations and facts necessary to support the requested action.");
+if(!r.evidence.trim())add("High priority","Relief "+n+" has no identified supporting evidence","Identify annexes, exact passages and facts supporting each predicate.");
+if(!r.issueId)add("Review","Relief "+n+" is not linked to a legal issue","Connect the remedy to the cause of action, legal issue or procedural basis it is intended to address.");
+if(!r.respondentId)add("Review","Relief "+n+" has no respondent or responsible-office link","Identify the person or office against whom the remedy is sought, or explain why it is directed to the forum itself.");
+if(!r.forum.trim())add("High priority","Relief "+n+" does not identify the forum or competent authority","Verify which tribunal, agency or official has power to grant or implement this remedy.");
+if(!r.responsibility.trim())add("Review","Relief "+n+" does not explain responsibility or authority","Explain why the named respondent is responsible or why the forum has power to issue the requested direction.");
+if(!r.scope.trim())add("Review","Relief "+n+" has no scope, proportionality or limitation analysis","Specify the extent, conditions and legal limits of the remedy.");
+if(!r.alternative.trim())add("Review","Relief "+n+" has no alternative or narrower option recorded","Consider whether a narrower or alternative remedy is appropriate if the primary request is unavailable.");
+if(!r.concerns.trim())add("Review","Relief "+n+" has no contrary-authority or procedural review recorded","Check contrary law, jurisdictional limits, procedural prerequisites and possible objections.");
+if(r.issueId&&!issues.some(x=>x.id===r.issueId))add("Review","Relief "+n+" refers to an issue no longer in the case record","Re-link or correct the issue reference.");
+if(r.respondentId&&!respondents.some(x=>x.id===r.respondentId))add("Review","Relief "+n+" refers to a respondent no longer in the case record","Re-link or correct the respondent reference.");
+});
+const general=(val("reliefs")||"").trim();
+if(general&&!prayerReliefEntries.length)add("Review","General prayer exists without item-by-item analysis","Transfer each distinct remedy into the analyzer; do not assume the general prayer has been legally assessed.");
+if(!general&&prayerReliefEntries.length)add("Review","Relief matrix has entries but the formal relief field is blank","After review, manually incorporate appropriate relief into the formal prayer. The analyzer does not change the pleading automatically.");
+if(general&&prayerReliefEntries.length){const normalized=general.toLowerCase();const unmatched=prayerReliefEntries.filter(r=>r.requested.trim()&&!normalized.includes(r.requested.trim().toLowerCase()));if(unmatched.length)add("Review","Some analyzed remedies may not appear in the formal prayer","Compare the formal relief field with these entries: "+unmatched.map(x=>x.requested).join(" | "));}
+const lines=["MASTER LEGAL THEORY-TO-PRAYER AND RELIEF SUFFICIENCY REVIEW","Case: "+(val("title")||"Untitled case"),"Generated: "+new Date().toISOString(),"Individual relief records: "+prayerReliefEntries.length,"","GENERAL PRAYER / RELIEFS FIELD\n"+(general||"No general relief text entered."),"","ITEMIZED RELIEF REVIEW"];
+prayerReliefEntries.forEach((r,i)=>lines.push((i+1)+". "+(r.category||"Unclassified")+": "+r.requested+"\n   Legal basis: "+(r.legalBasis||"Not stated")+"\n   Predicates: "+(r.predicates||"Not stated")+"\n   Evidence: "+(r.evidence||"Not stated")+"\n   Issue: "+(r.issueTitle||"Not linked")+"\n   Respondent: "+(r.respondentName||"Not linked")+"\n   Forum: "+(r.forum||"Not stated")+"\n   Responsibility / authority: "+(r.responsibility||"Not stated")+"\n   Scope: "+(r.scope||"Not stated")+"\n   Alternative: "+(r.alternative||"Not stated")+"\n   Concerns: "+(r.concerns||"Not stated")));
+lines.push("","REVIEW OBSERVATIONS",findings.map((f,i)=>(i+1)+". ["+f.level+"] "+f.title+"\n   "+f.detail).join("\n")||"No completeness observations generated.");
+lines.push("","HUMAN LEGAL REVIEW QUESTIONS","• Does the governing law authorize this exact remedy and the requested decision-maker to grant it?","• Are all legal and procedural prerequisites satisfied, and are they supported by identified evidence?","• Is the remedy directed against the correct person, office or entity?","• Is the requested scope authorized, necessary and proportionate?","• Is the relief consistent with the pleaded cause, factual allegations and prayer format?","• Are there alternative remedies, exclusive procedures, immunity issues, jurisdictional limits or procedural bars?");
+lines.push("","LIMITATION","This is a structured completeness and research-gap review. It does not determine that a remedy is legally available, that a respondent is liable, that the forum has jurisdiction, or that evidence is admissible or sufficient. It does not independently verify current statutes, rules or jurisprudence. A missing entry is not proof that a legal basis or evidence does not exist. Verify each remedy against current primary legal sources and applicable procedural rules.");
+return {findings,text:lines.join("\n")};
+}
+function runPrayerReliefAudit(){const a=buildPrayerReliefAudit();el("prayerReliefSummary").innerHTML="<strong>Relief review: "+a.findings.length+" observation(s)</strong><p>Itemized reliefs: "+prayerReliefEntries.length+" · General prayer field: "+(val("reliefs").trim()?"Completed":"Blank")+"</p><p class=\"small notice\">Completeness and research prompts only; not a ruling on legal availability or sufficiency.</p>";el("prayerReliefOutput").value=a.text;}
+function copyPrayerReliefReport(){runPrayerReliefAudit();copyString(el("prayerReliefOutput").value);}
+function exportPrayerReliefReport(){const a=buildPrayerReliefAudit();downloadBlob(new Blob([JSON.stringify({caseTitle:val("title"),created:new Date().toISOString(),generalPrayer:val("reliefs"),entries:prayerReliefEntries,report:a.text,findings:a.findings},null,2)],{type:"application/json"}),"PLDA_Master_Prayer_Relief_Review.json");}
+
 function renderAll(){
 renderAnalyzerPdfPanels();
 pldaAttachHelpButtons();
@@ -1518,6 +1571,7 @@ renderWitnessReviews();
 renderMultiCompare();
 renderUnifiedEvidenceRepository();
 renderEvidenceTraceability();
+renderPrayerReliefAnalyzer();
 loadNarrativeReview();
 renderCausationReviews();
 researchGapIssueList();
