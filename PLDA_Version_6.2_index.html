@@ -456,7 +456,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div class="card">
 <h2>13. My Legal Authorities Library</h2>
 <div class="notice">A reusable library shared across all PLDA cases on this browser/device. Save laws, rules, administrative issuances, jurisprudence, verbatim passages and doctrines once, then insert them into a case's Legal Bases or Arguments. Export backups regularly; local browser storage is not cloud storage.</div>
-<div class="grid">
+<div id="masterAuthorityIndex" class="record"><h3>Master Legal Research and Authority Index</h3><p class="small notice">Unified search across reusable authorities and the active case repository. These repositories remain distinct.</p><div class="grid"><div><label>Search all authorities</label><input id="masterAuthoritySearch" placeholder="Title, citation, doctrine, keyword" oninput="renderMasterAuthorityIndex()"></div><div><label>Repository</label><select id="masterAuthorityScope" onchange="renderMasterAuthorityIndex()"><option value="all">Both repositories</option><option value="library">Reusable Legal Library</option><option value="case">Current case only</option></select></div></div><div class="grid"><div><label>Verification status</label><select id="masterAuthorityStatus" onchange="renderMasterAuthorityIndex()"><option value="">All statuses</option><option value="verified">All four reviewer checks completed</option><option value="partial">Partially checked</option><option value="none">No checks completed</option><option value="unverified">Not yet independently verified</option></select></div><div><label>Authority type</label><select id="masterAuthorityType" onchange="renderMasterAuthorityIndex()"><option value="">All types</option><option>Supreme Court Decision</option><option>Statute</option><option>Constitutional Provision</option><option>Rule / Regulation</option><option>Administrative Issuance</option><option>Executive Order</option><option>Other Authority</option></select></div></div><div id="masterAuthorityStats" class="notice small"></div><div class="actions"><button class="secondary" type="button" onclick="exportMasterAuthorityIndex()">Export Combined Research Inventory (.json)</button><button class="secondary" type="button" onclick="clearMasterAuthoritySearch()">Clear Search</button></div><div id="masterAuthorityResults"></div></div><div class="grid">
 <div><label>Search library</label><input id="librarySearch" placeholder="Title, G.R. No., doctrine, keyword" oninput="renderLibrary()"></div>
 <div><label>Filter by type</label><select id="libraryFilter" onchange="renderLibrary()"><option value="">All authorities</option><option>Supreme Court Decision</option><option>Statute</option><option>Constitutional Provision</option><option>Rule / Regulation</option><option>Administrative Issuance</option><option>Executive Order</option><option>Other Authority</option></select></div>
 </div>
@@ -2090,8 +2090,8 @@ el("lawList").innerHTML=laws.map((x,i)=>`
 <button class="danger" onclick="removeLaw(${i})">Remove</button>
 </div>
 `).join("")||'<p class="small">No legal authorities registered.</p>';
+renderMasterAuthorityIndex();
 }
-
 function removeLaw(i){
 if(confirm("Remove this authority?")){
 laws.splice(i,1);
@@ -2100,6 +2100,42 @@ renderLaws();
 }
 
 /* REUSABLE LEGAL AUTHORITIES LIBRARY */
+
+function masterAuthorityRecords(){
+const reusable=libraryAuthorities.map(a=>({repo:"Reusable Legal Library",repoKey:"library",id:a.id,type:a.type,title:a.title,number:a.number,date:a.date,tags:a.tags,doctrine:a.doctrine,verbatim:a.verbatim,pinpoint:a.pinpoint,source:a.source,status:a.status,verification:a.verification||{},notes:a.notes||""}));
+const current=laws.map(a=>({repo:"Current Case Authorities",repoKey:"case",id:a.id,type:a.type,title:a.title,number:a.detail||"",doctrine:a.principle||"",source:a.source||"",status:"Case record — verify independently",verification:{},notes:a.application||""}));
+return reusable.concat(current);
+}
+function renderMasterAuthorityIndex(){
+const host=el("masterAuthorityResults");if(!host)return;
+const q=val("masterAuthoritySearch").toLowerCase().trim(),scope=val("masterAuthorityScope")||"all",status=val("masterAuthorityStatus"),type=val("masterAuthorityType");
+const all=masterAuthorityRecords();
+const filtered=all.filter(a=>{
+const checks=["official","quote","pinpoint","history"].filter(k=>a.verification&&a.verification[k]).length;
+const hay=[a.title,a.number,a.type,a.tags,a.doctrine,a.verbatim,a.pinpoint,a.source,a.notes].join(" ").toLowerCase();
+return (scope==="all"||a.repoKey===scope)&&(!q||hay.includes(q))&&(!type||a.type===type)&&(!status||(status==="verified"&&checks===4)||(status==="partial"&&checks>0&&checks<4)||(status==="none"&&checks===0)||(status==="unverified"&&String(a.status||"").toLowerCase().includes("not yet")));
+});
+const reusable=all.filter(a=>a.repoKey==="library").length,caseCount=all.filter(a=>a.repoKey==="case").length,verified=all.filter(a=>a.repoKey==="library"&&["official","quote","pinpoint","history"].every(k=>a.verification&&a.verification[k])).length;
+const stats=el("masterAuthorityStats");if(stats)stats.textContent="Reusable authorities: "+reusable+" · Current case authorities: "+caseCount+" · Reusable records with all four reviewer-confirmed checks: "+verified+" · Search results: "+filtered.length+". These counts do not independently validate an authority.";
+host.innerHTML=filtered.map(a=>{
+const checks=["official","quote","pinpoint","history"].filter(k=>a.verification&&a.verification[k]).length;
+const source=a.source&&/^https?:\/\//i.test(a.source)?'<a href="'+esc(a.source)+'" target="_blank" rel="noopener">Open source</a>':esc(a.source||"No source recorded");
+const action=a.repoKey==="library"?'<button class="secondary" type="button" onclick="addMasterAuthorityToCase(\''+esc(a.id)+'\')">Copy into Current Case Authorities</button>':'<span class="small">Current case record</span>';
+return '<div class="record"><strong>'+esc(a.type||"Authority")+': '+esc(a.title||"Untitled")+'</strong><p class="small">'+esc(a.repo)+' · '+esc(a.number||"Citation not recorded")+(a.date?" · "+esc(a.date):"")+'</p><p class="small">Status: '+esc(a.status||"Not recorded")+' · Reviewer checks: '+checks+'/4</p>'+(a.doctrine?'<p><strong>Doctrine / text:</strong> '+esc(a.doctrine)+'</p>':"")+(a.verbatim?'<blockquote>'+esc(a.verbatim)+'</blockquote>':"")+'<p class="small">Pinpoint: '+esc(a.pinpoint||"Not recorded")+' · '+source+'</p>'+action+'</div>';
+}).join("")||'<p class="small">No authorities match these filters.</p>';
+}
+function addMasterAuthorityToCase(id){
+const a=libraryAuthorities.find(x=>x.id===id);if(!a)return;
+const duplicate=laws.some(x=>String(x.title||"").trim().toLowerCase()===String(a.title||"").trim().toLowerCase()&&String(x.detail||"").toLowerCase().includes(String(a.number||"").toLowerCase()));
+if(duplicate){alert("A similar authority already appears in this case. Check Case Authorities.");return;}
+insertLibraryIntoCase(id);renderMasterAuthorityIndex();
+}
+function clearMasterAuthoritySearch(){setVal("masterAuthoritySearch","");setVal("masterAuthorityScope","all");setVal("masterAuthorityStatus","");setVal("masterAuthorityType","");renderMasterAuthorityIndex();}
+function exportMasterAuthorityIndex(){
+const data={format:"PLDA_MASTER_AUTHORITY_RESEARCH_INVENTORY",version:1,generated:new Date().toISOString(),reusableLibrary:libraryAuthorities,currentCaseAuthorities:laws,caution:"Combined inventory only. User-entered verification flags do not independently confirm legal validity, quotation accuracy or current treatment."};
+downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"PLDA_Master_Legal_Research_Inventory.json");
+}
+
 function getLibrary(){
 try{return JSON.parse(localStorage.getItem(LIBRARY_KEY))||[];}catch(e){return [];}
 }
@@ -2122,6 +2158,7 @@ setVal("libStatus","Not yet independently verified");
 renderLibrary();
 }
 function renderLibrary(){
+renderMasterAuthorityIndex();
 const box=el("libraryList");if(!box)return;
 const q=val("librarySearch").toLowerCase().trim(), type=val("libraryFilter");
 const matches=libraryAuthorities.filter(a=>(!type||a.type===type)&&(!q||[a.title,a.number,a.tags,a.doctrine,a.verbatim,a.pinpoint].join(" ").toLowerCase().includes(q)));
