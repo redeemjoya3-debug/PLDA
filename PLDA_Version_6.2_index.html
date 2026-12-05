@@ -589,10 +589,11 @@ function updateSuggestedFormat(){
  };
  if(el("formatSections"))el("formatSections").innerHTML=sections[profile].map((x,i)=>{
  const field=fieldForSection(x[0]);
- const editor=field?'<label class="small">Editable pleading text</label><textarea class="template-entry" rows="4" oninput="mirrorFormatField(\''+field[0]+'\',\'fmtTemplate'+i+'\')" id="fmtTemplate'+i+'" placeholder="'+esc(field[1])+'">'+esc(val(field[0]))+'</textarea>':'<p class="small prompt">'+esc(x[1])+'</p>';
+ const editor=field?'<label class="small">Editable pleading text</label><textarea class="template-entry" rows="4" oninput="mirrorTemplateField(\''+field[0]+'\',\'fmtTemplate'+i+'\')" id="fmtTemplate'+i+'" placeholder="'+esc(field[1])+'">'+esc(val(field[0]))+'</textarea>':'<p class="small prompt">'+esc(x[1])+'</p>';
  return '<div class="template-section"><h3>'+esc(x[0])+'</h3>'+editor+'</div>';
  }).join("");
 }
+function mirrorTemplateField(target,source){setVal(target,val(source));}
 function mirrorFormatField(target,source){setVal(target,val(source));updateSuggestedFormat();syncGuideFromCase();}
 function syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
 function syncGuideToCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(m[g],val(g)));updatePleadingPreview();}
@@ -2140,6 +2141,11 @@ body(x.briefFacts);
 body(x.argument);
 body(x.jurisprudence);
 body(x.conclusion);
+if((x.rebuttalDraft||"").trim()){
+add("ANTICIPATORY RESPONSE TO FORESEEABLE DEFENSES",{bold:true});
+body(x.rebuttalDraft);
+if((x.rebuttalAuthorities||"").trim())body("Authorities identified for this response: "+x.rebuttalAuthorities);
+}
 });
 
 if(!issues.length){
