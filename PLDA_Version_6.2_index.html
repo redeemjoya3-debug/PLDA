@@ -107,6 +107,15 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <option value="affidavit">Affidavit</option>
 <option value="general">General Formal Pleading</option>
 </select>
+<div class="notice"><strong>Fillable pleading template.</strong> Complete these fields directly here or use the corresponding Case Details / Facts / Arguments tabs. Entries are synchronized with the same case record. Guidance in brackets is not part of the final pleading.</div>
+<div class="grid">
+<div><label>Office / Tribunal Heading</label><input id="fmtOffice" oninput="mirrorFormatField('officeHeading','fmtOffice')" placeholder="e.g. OFFICE OF THE OMBUDSMAN"></div>
+<div><label>Official Address</label><textarea id="fmtAddress" rows="2" oninput="mirrorFormatField('officeAddress','fmtAddress')" placeholder="Enter verified office address"></textarea></div>
+<div><label>Complainant / Petitioner</label><textarea id="fmtComplainant" rows="2" oninput="mirrorFormatField('complainant','fmtComplainant')" placeholder="Full name, capacity and address"></textarea></div>
+<div><label>Case No.</label><input id="fmtCaseNoInput" oninput="mirrorFormatField('caseNumber','fmtCaseNoInput')" placeholder="Leave blank if not assigned"></div>
+<div><label>For:</label><input id="fmtForInput" oninput="mirrorFormatField('forNature','fmtForInput')" placeholder="Nature of complaint / action"></div>
+<div><label>Case title</label><input id="fmtTitleInput" oninput="mirrorFormatField('title','fmtTitleInput')" placeholder="Pleading title / subject"></div>
+</div>
 <div class="pleading-sheet">
 <div class="sheet-heading" id="formatOffice">OFFICE / TRIBUNAL</div>
 <div class="sheet-heading" id="formatAddress"></div>
@@ -115,16 +124,13 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div><strong>Case No.</strong> <span id="formatCaseNo">________________</span><br><br><strong>For:</strong> <span id="formatFor">________________</span></div>
 </div>
 <div class="sheet-heading" id="formatTitle">COMPLAINT-AFFIDAVIT</div>
-<div id="formatSections">
-<h3>I. PARTIES</h3><p>[Identify each party, capacity, designation and address.]</p>
-<h3>II. STATEMENT OF FACTS</h3><p>[Set out material facts chronologically. Identify dates, places, persons and supporting records.]</p>
-<h3>III. ISSUES / CAUSES OF ACTION</h3><p>[State the specific issues or offenses and their legal elements, where applicable.]</p>
-<h3>IV. DISCUSSION AND ARGUMENTS</h3><p>[Apply verified laws, rules and jurisprudence to the established facts. Address material contrary authority.]</p>
-<h3>V. INDIVIDUAL ACCOUNTABILITY</h3><p>[Specify each respondent's particular act or omission and corresponding official duty.]</p>
-<h3>VI. PRAYER</h3><p>[State the specific reliefs sought.]</p>
-<h3>VII. VERIFICATION / JURAT</h3><p>[Insert the form required by the applicable rules. Complete before the proper officer.]</p>
-<h3>ANNEXES</h3><p>[Provide a properly marked and indexed list of supporting documents.]</p>
+<div id="formatSections"></div>
 </div>
+<div class="grid">
+<div><label>General Background / Preliminary Statement</label><textarea id="fmtBackground" rows="4" oninput="mirrorFormatField('background','fmtBackground')" placeholder="Enter the concise background."></textarea></div>
+<div><label>Acts / Omissions Complained Of</label><textarea id="fmtActs" rows="4" oninput="mirrorFormatField('acts','fmtActs')" placeholder="Identify the acts or omissions alleged."></textarea></div>
+<div><label>Prayer / Reliefs Sought</label><textarea id="fmtReliefs" rows="4" oninput="mirrorFormatField('reliefs','fmtReliefs')" placeholder="State the reliefs sought."></textarea></div>
+<div><label>Drafting reminder</label><p class="small">Enter detailed facts in Chronology of Material Facts and legal grounds in Issue-Based Argument Builder. Use the authority picker there to insert saved legal materials.</p></div>
 </div>
 <div class="actions">
 <button class="success" onclick="exportWord()">Generate Word Document</button>
@@ -552,13 +558,26 @@ function updateSuggestedFormat(){
  general:[["I. PARTIES","Identify the parties and their capacities."],["II. FACTS","Set out material facts in logical order."],["III. ISSUES / GROUNDS","State the issues or grounds."],["IV. ARGUMENTS","Apply verified legal authorities to the facts."],["V. PRAYER","State the relief sought."],["VERIFICATION / ANNEXES","Include as required by the governing rules."]]
  };
  if(el("formatOffice"))el("formatOffice").textContent=val("officeHeading")||"OFFICE / TRIBUNAL";
+ if(el("fmtOffice")&&document.activeElement!==el("fmtOffice"))el("fmtOffice").value=val("officeHeading");
+ if(el("fmtAddress")&&document.activeElement!==el("fmtAddress"))el("fmtAddress").value=val("officeAddress");
+ if(el("fmtComplainant")&&document.activeElement!==el("fmtComplainant"))el("fmtComplainant").value=val("complainant");
+ if(el("fmtCaseNoInput")&&document.activeElement!==el("fmtCaseNoInput"))el("fmtCaseNoInput").value=val("caseNumber");
+ if(el("fmtForInput")&&document.activeElement!==el("fmtForInput"))el("fmtForInput").value=val("forNature");
+ if(el("fmtTitleInput")&&document.activeElement!==el("fmtTitleInput"))el("fmtTitleInput").value=val("title");
+ if(el("fmtBackground")&&document.activeElement!==el("fmtBackground"))el("fmtBackground").value=val("background");
+ if(el("fmtActs")&&document.activeElement!==el("fmtActs"))el("fmtActs").value=val("acts");
+ if(el("fmtReliefs")&&document.activeElement!==el("fmtReliefs"))el("fmtReliefs").value=val("reliefs");
  if(el("formatAddress"))el("formatAddress").textContent=val("officeAddress");
+ if(el("formatParties"))el("formatParties").innerHTML="<strong>COMPLAINANT:</strong><br>"+esc(val("complainant")||"____________________________")+"<br><em>-versus-</em><br>"+respondents.map((x,i)=>esc((x.name||"RESPONDENT "+(i+1))+(x.position?", "+x.position:""))).join("<br>");
+ if(el("formatCaseNo"))el("formatCaseNo").textContent=val("caseNumber")||"________________";
+ if(el("formatFor"))el("formatFor").textContent=val("forNature")||val("caseType")||"________________";
  if(el("formatParties"))el("formatParties").innerHTML="<strong>COMPLAINANT:</strong><br>"+esc(val("complainant")||"____________________________")+"<br><em>-versus-</em><br>"+respondents.map(x=>esc(x.name||"RESPONDENT")).join("<br>") ;
  if(el("formatCaseNo"))el("formatCaseNo").textContent=val("caseNumber")||"________________";
  if(el("formatFor"))el("formatFor").textContent=val("forNature")||val("caseType")||"________________";
  if(el("formatTitle"))el("formatTitle").textContent=titles[profile];
  if(el("formatSections"))el("formatSections").innerHTML=sections[profile].map(x=>"<h3>"+esc(x[0])+"</h3><p>"+esc(x[1])+"</p>").join("");
 }
+function mirrorFormatField(target,source){setVal(target,val(source));updateSuggestedFormat();syncGuideFromCase();}
 function syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
 function syncGuideToCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(m[g],val(g)));updatePleadingPreview();}
 function updatePleadingPreview(){updateSuggestedFormat();if(!el("previewOffice"))return;el("previewOffice").textContent=val("guideOffice")||"OFFICE / TRIBUNAL";el("previewAddress").textContent=val("guideAddress");el("previewParties").textContent=val("guideComplainant")||"COMPLAINANT / PETITIONER";el("previewCaseNumber").textContent=val("guideCaseNumber")||"________________";el("previewFor").textContent=val("guideFor")||"________________";}
@@ -2175,6 +2194,7 @@ alert("Word export failed. Please try again. "+error.message);
 
 renderCases();
 renderAll();
+updateSuggestedFormat();
 ["guideOffice","guideAddress","guideTitle","guideCaseNumber","guideComplainant","guideFor"].forEach(id=>el(id)?.addEventListener("input",syncGuideToCase));
 ["officeHeading","officeAddress","title","caseNumber","complainant","forNature"].forEach(id=>el(id)?.addEventListener("input",syncGuideFromCase));
 syncGuideFromCase();
