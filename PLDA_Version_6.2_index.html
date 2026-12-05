@@ -805,7 +805,8 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <p class="small">Refreshing an existing draft requires confirmation because it replaces the text in this editor. Manual edits remain intact until you explicitly refresh. Save the case to retain the draft and section selections.</p>
 <div id="composerStatus" class="small"></div>
 
-<div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
+<div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="masterNarrativeAnalyzer" class="record"><h3>Master Case Theory and Narrative Consistency Analyzer</h3><p class="small notice">This workspace examines whether the recorded facts, chronology, evidence, respondent-specific conduct, legal issues and requested relief form a coherent theory. It does not decide what happened, infer intent, or determine liability. Complete the human-authored theory fields, then run the consistency review.</p><label>Central case theory / concise narrative</label><textarea id="narrativeTheory" rows="4" placeholder="State the central theory in neutral, fact-grounded terms."></textarea><label>Central material proposition to be established</label><textarea id="narrativeCentral" rows="3"></textarea><label>Proposed causal chain from events to alleged violation and consequence</label><textarea id="narrativeCausal" rows="3"></textarea><label>Alternative explanations and contrary account to be addressed</label><textarea id="narrativeAlternatives" rows="3"></textarea><label>Why the requested relief follows from the alleged facts and legal grounds</label><textarea id="narrativeRelief" rows="3"></textarea><label>Human assessment / unresolved narrative concerns</label><textarea id="narrativeHuman" rows="3"></textarea><div class="actions"><button type="button" class="primary" onclick="saveNarrativeReview()">Save Narrative Fields</button><button type="button" class="secondary" onclick="runMasterNarrativeAudit()">Analyze Case Narrative</button><button type="button" class="secondary" onclick="copyMasterNarrativeReport()">Copy Report</button><button type="button" class="secondary" onclick="exportMasterNarrativeReport()">Export JSON</button></div><div id="masterNarrativeSummary" class="record"></div><div id="masterNarrativeFindings"></div><label>Consolidated narrative consistency report</label><textarea id="masterNarrativeOutput" rows="18" readonly></textarea></div>
+<div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
 <div class="actions">
@@ -839,8 +840,9 @@ let chronologyReviews=[];
 let causationReviews=[];
 let witnessReviews=[];
 let analyzerPdfDocuments={};
-let documentComparisons=[];evidenceTraceRecords=[];
+let documentComparisons=[];
 let evidenceTraceRecords=[];
+let narrativeReview={theory:"",centralProposition:"",causalChain:"",alternativeExplanations:"",reliefRationale:"",humanAssessment:""};
 let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
@@ -1032,6 +1034,7 @@ witnessReviews,
 analyzerPdfDocuments,
 documentComparisons,
 evidenceTraceRecords,
+narrativeReview,
 composerDraft:val("composerDraft"),
 composerOptions,
 draftVersions,
@@ -1119,6 +1122,7 @@ witnessReviews=Array.isArray(d.witnessReviews)?d.witnessReviews:[];
 analyzerPdfDocuments=d.analyzerPdfDocuments&&typeof d.analyzerPdfDocuments==="object"?d.analyzerPdfDocuments:{};
 documentComparisons=Array.isArray(d.documentComparisons)?d.documentComparisons:[];
 evidenceTraceRecords=Array.isArray(d.evidenceTraceRecords)?d.evidenceTraceRecords:[];
+narrativeReview=d.narrativeReview&&typeof d.narrativeReview==="object"?{...narrativeReview,...d.narrativeReview}: {...narrativeReview};
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
@@ -1397,6 +1401,59 @@ function runEvidenceTraceAudit(){const a=buildEvidenceTraceAudit();el("evidenceT
 function copyEvidenceTraceReport(){runEvidenceTraceAudit();copyString(el("evidenceTraceOutput").value);}
 function exportEvidenceTraceReport(){const a=buildEvidenceTraceAudit();downloadBlob(new Blob([JSON.stringify({created:new Date().toISOString(),caseId:currentId,records:evidenceTraceRecords,audit:a.lines},null,2)],{type:"application/json"}),"PLDA_Evidence_to_Argument_Traceability.json");}
 
+
+function syncNarrativeReview(){narrativeReview={theory:val("narrativeTheory"),centralProposition:val("narrativeCentral"),causalChain:val("narrativeCausal"),alternativeExplanations:val("narrativeAlternatives"),reliefRationale:val("narrativeRelief"),humanAssessment:val("narrativeHuman")};}
+function loadNarrativeReview(){if(!el("narrativeTheory"))return;setVal("narrativeTheory",narrativeReview.theory||"");setVal("narrativeCentral",narrativeReview.centralProposition||"");setVal("narrativeCausal",narrativeReview.causalChain||"");setVal("narrativeAlternatives",narrativeReview.alternativeExplanations||"");setVal("narrativeRelief",narrativeReview.reliefRationale||"");setVal("narrativeHuman",narrativeReview.humanAssessment||"");}
+function saveNarrativeReview(){syncNarrativeReview();if(el("masterNarrativeSummary"))el("masterNarrativeSummary").textContent="Narrative fields saved in the current case workspace. Save the case to retain them after closing.";}
+function buildMasterNarrativeAudit(){
+syncNarrativeReview();
+const out=[],findings=[];
+const add=(level,title,detail)=>findings.push({level,title,detail});
+const dates=chronologyReviews.map(x=>x.date).filter(Boolean).slice().sort();
+const invalidDates=chronologyReviews.filter(x=>x.date&&!/^\d{4}-\d{2}-\d{2}$/.test(x.date));
+const unlinkedChron=chronologyReviews.filter(x=>!x.respondentId&&!x.links);
+const respondentIssues=respondents.map(r=>({r,linked:issues.filter(x=>(x.respondentIds||[]).includes(r.id))}));
+const issueWithoutFacts=issues.filter(x=>!((x.factIds||[]).length)||!facts.some(f=>(x.factIds||[]).includes(f.id))&&!((x.briefFacts||"").trim()));
+const issueWithoutEvidence=issues.filter(x=>!((x.annexIds||[]).length)||!annexes.some(a=>(x.annexIds||[]).includes(a.id))&&!((x.elementEvidence||"").trim()));
+const issueWithoutRespondent=issues.filter(x=>!(x.respondentIds||[]).length);
+const issueWithoutTheory=issues.filter(x=>!(x.theoryOfViolation||"").trim()&&!(x.argument||"").trim()&&!(x.applicationAnalysis||"").trim());
+const respondentGaps=respondents.filter(r=>!(r.act||"").trim()||!(r.duty||"").trim()||!(r.factIds||[]).length);
+const traceIssues=issues.filter(x=>!evidenceTraceRecords.some(t=>t.issueId===x.id));
+const orphanEvidence=annexes.filter(a=>!facts.some(f=>(f.annexIds||[]).includes(a.id))&&!issues.some(x=>(x.annexIds||[]).includes(a.id))&&!respondents.some(r=>(r.annexIds||[]).includes(a.id)));
+if(!narrativeReview.theory.trim())add("High priority","Central case theory not articulated","Write a concise, neutral theory explaining the alleged course of conduct without treating disputed allegations as established.");
+if(!narrativeReview.centralProposition.trim())add("Review","Central material proposition is missing","Identify the principal proposition the evidence is intended to establish.");
+if(!facts.length)add("High priority","No material facts recorded","The narrative cannot be assessed against a recorded factual foundation.");
+if(!chronologyReviews.length)add("Review","No dedicated chronology entries","Consider entering key events, notices, opportunities to act and responses in the chronology analyzer.");
+if(invalidDates.length)add("Review","Chronology dates need normalization",invalidDates.length+" entries have dates not in YYYY-MM-DD format; chronological sorting may be unreliable.");
+if(chronologyReviews.length>1&&!dates.length)add("Review","Chronology has no sortable dates","Add event dates to assess sequence.");
+if(unlinkedChron.length)add("Review","Chronology entries lack respondent or source/fact links",unlinkedChron.length+" chronology entries have neither a respondent link nor a source/fact link recorded.");
+if(issueWithoutFacts.length)add("High priority","Legal issues lack clear factual anchoring",issueWithoutFacts.map(x=>x.title||"Untitled issue").join("; "));
+if(issueWithoutEvidence.length)add("High priority","Legal issues lack identified evidence",issueWithoutEvidence.map(x=>x.title||"Untitled issue").join("; "));
+if(issueWithoutRespondent.length)add("Review","Legal issues lack respondent linkage",issueWithoutRespondent.map(x=>x.title||"Untitled issue").join("; "));
+if(issueWithoutTheory.length)add("Review","Issue theory/application is not developed",issueWithoutTheory.map(x=>x.title||"Untitled issue").join("; "));
+if(respondentGaps.length)add("High priority","Respondent-specific accountability links are incomplete",respondentGaps.map(x=>x.name).join("; "));
+if(traceIssues.length)add("Review","Issues absent from explicit evidence traceability records",traceIssues.map(x=>x.title||"Untitled issue").join("; "));
+if(orphanEvidence.length)add("Review","Annexes are not connected to facts, issues or respondents",orphanEvidence.map(x=>x.label+" — "+x.title).join("; "));
+if(!narrativeReview.causalChain.trim())add("Review","Causal chain is not expressly explained","Explain the sequence from act or omission to legal violation and alleged consequence; identify proof for each link.");
+if(!narrativeReview.alternativeExplanations.trim())add("Review","Alternative explanations are not addressed","Record plausible contrary accounts and the evidence needed to test them.");
+if(!narrativeReview.reliefRationale.trim())add("Review","Relief-to-ground connection is not explained","Explain the statutory or procedural basis and factual predicates for each requested relief.");
+if(!val("reliefs").trim())add("High priority","No requested relief recorded in Case Details","State each precise relief and its legal basis.");
+if(narrativeReview.reliefRationale.trim()&&!val("reliefs").trim())add("Review","Narrative rationale exists but relief field is blank","Transfer the reviewed relief into the formal case reliefs field.");
+if(narrativeReview.humanAssessment.trim())add("Human note","User-recorded narrative assessment",narrativeReview.humanAssessment);
+if(!findings.length)add("Review","No obvious completeness gaps detected","This does not establish factual consistency or legal sufficiency; conduct a human review against original sources and governing law.");
+out.push("MASTER CASE THEORY AND NARRATIVE CONSISTENCY REVIEW","Case: "+(val("title")||"Untitled case"),"Generated: "+new Date().toISOString(),"Recorded material facts: "+facts.length+" | Chronology entries: "+chronologyReviews.length+" | Annexes: "+annexes.length+" | Issues: "+issues.length+" | Respondents: "+respondents.length+" | Traceability records: "+evidenceTraceRecords.length,"");
+out.push("CENTRAL THEORY\n"+(narrativeReview.theory||"Not supplied"),"CENTRAL MATERIAL PROPOSITION\n"+(narrativeReview.centralProposition||"Not supplied"),"CAUSAL CHAIN\n"+(narrativeReview.causalChain||"Not supplied"),"ALTERNATIVE EXPLANATIONS\n"+(narrativeReview.alternativeExplanations||"Not supplied"),"RELIEF RATIONALE\n"+(narrativeReview.reliefRationale||"Not supplied"),"");
+out.push("CHRONOLOGY SEQUENCE\n"+(chronologyReviews.slice().sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")).map(c=>"- "+(c.date||"Undated")+" | "+(c.type||"Event")+" | "+c.event+" | Respondent: "+(respondents.find(r=>r.id===c.respondentId)?.name||"Not linked")).join("\n")||"No chronology entries."));
+out.push("ISSUE-BY-ISSUE NARRATIVE LINKS\n"+(issues.map((x,i)=>{const rs=respondents.filter(r=>(x.respondentIds||[]).includes(r.id));const as=annexes.filter(a=>(x.annexIds||[]).includes(a.id));const fs=facts.filter(f=>(x.factIds||[]).includes(f.id)||as.some(a=>(f.annexIds||[]).includes(a.id)));return "Issue "+(i+1)+": "+(x.title||"Untitled")+"\n  Facts: "+(fs.map(f=>f.description).join(" | ")||"No linked facts")+"\n  Evidence: "+(as.map(a=>a.label+" — "+a.title).join("; ")||"No linked annexes")+"\n  Respondents: "+(rs.map(r=>r.name).join("; ")||"No linked respondents")+"\n  Legal theory: "+(x.theoryOfViolation||x.argument||x.applicationAnalysis||"Not articulated")+"\n  Elements: "+(x.ruleElements||"Not recorded")+"\n  Requested finding: "+(x.requestedFinding||x.conclusion||"Not recorded");}).join("\n\n")||"No legal issues recorded."));
+out.push("RESPONDENT-SPECIFIC CONDUCT\n"+(respondents.map(r=>"- "+r.name+" | Act/omission: "+(r.act||"Not specified")+" | Duty: "+(r.duty||"Not specified")+" | Linked facts: "+(r.factIds||[]).map(id=>facts.find(f=>f.id===id)?.description||"").filter(Boolean).join(" / ")+" | Linked annexes: "+(r.annexIds||[]).map(id=>annexes.find(a=>a.id===id)?.label||"").filter(Boolean).join(", ")).join("\n")||"No respondents recorded."));
+out.push("REVIEW FINDINGS\n"+findings.map((f,i)=>(i+1)+". ["+f.level+"] "+f.title+"\n   "+f.detail).join("\n")||"No findings.");
+out.push("LIMITATION\nThis is a structured consistency and completeness review of entered data. It does not independently compare source documents, verify chronology, resolve conflicting evidence, establish intent or causation, determine credibility, authenticate documents, validate current law, or decide legal sufficiency. A missing recorded link is not proof that no link exists. The user must verify every conclusion against original records and current primary legal sources.");
+return {findings,text:out.join("\n\n")};
+}
+function runMasterNarrativeAudit(){const a=buildMasterNarrativeAudit();el("masterNarrativeSummary").innerHTML="<strong>Review generated: "+a.findings.length+" observation(s)</strong><p>Facts "+facts.length+" · Chronology "+chronologyReviews.length+" · Annexes "+annexes.length+" · Issues "+issues.length+" · Respondents "+respondents.length+" · Trace records "+evidenceTraceRecords.length+"</p><p class=\"small notice\">Observations identify areas for human review; they are not findings of fact or legal conclusions.</p>";el("masterNarrativeFindings").innerHTML=a.findings.map((f,i)=>'<div class="record"><strong>'+esc(f.level)+' — '+esc(f.title)+'</strong><p>'+esc(f.detail)+'</p></div>').join("");el("masterNarrativeOutput").value=a.text;}
+function copyMasterNarrativeReport(){runMasterNarrativeAudit();copyString(el("masterNarrativeOutput").value);}
+function exportMasterNarrativeReport(){const a=buildMasterNarrativeAudit();downloadBlob(new Blob([JSON.stringify({caseTitle:val("title"),created:new Date().toISOString(),narrativeReview,report:a.text,findings:a.findings},null,2)],{type:"application/json"}),"PLDA_Master_Case_Narrative_Review.json");}
+
 function renderAll(){
 renderAnalyzerPdfPanels();
 renderChronologyReviews();
@@ -1404,6 +1461,7 @@ renderWitnessReviews();
 renderMultiCompare();
 renderUnifiedEvidenceRepository();
 renderEvidenceTraceability();
+loadNarrativeReview();
 renderCausationReviews();
 researchGapIssueList();
 refreshPleadingStressScope();
