@@ -1584,7 +1584,7 @@ clearPleadingCoherenceForm();renderPleadingCoherenceAudit();
 }
 function editPleadingCoherenceNote(i){const n=pleadingCoherenceNotes[i];if(!n)return;const fields=[["sourceA","Source A"],["statementA","Statement A"],["sourceB","Source B"],["statementB","Statement B"],["nature","Nature / significance"],["explanation","Explanation / follow-up"]];for(const [k,label] of fields){const v=prompt("Edit "+label+":",n[k]||"");if(v===null)return;n[k]=v;}const st=prompt("Status:",n.status||"Unresolved");if(st===null)return;n.status=st;renderPleadingCoherenceAudit();}
 function removePleadingCoherenceNote(i){if(!confirm("Remove this discrepancy record?"))return;pleadingCoherenceNotes.splice(i,1);renderPleadingCoherenceAudit();}
-function runPleadingCoherenceAudit(){
+function buildPleadingCoherenceAudit(){
 const findings=[],add=(level,area,title,detail)=>findings.push({level,area,title,detail});
 const draft=(val("composerDraft")||"").trim()||buildComposerText();
 const lower=draft.toLowerCase();
