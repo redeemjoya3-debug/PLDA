@@ -88,6 +88,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <button class="tab" onclick="showTab('ai',this)">AI Assistant</button>
 <button class="tab" onclick="showTab('writing',this)">Writing Assistant</button>
 <button class="tab" onclick="showTab('reedit',this)">Document Re-Editing</button>
+<button class="tab" onclick="showTab('synth',this)">Document Synthesizer</button>
 <button class="tab" onclick="showTab('law',this)">Case Authorities</button>
 <button class="tab" onclick="showTab('library',this)">My Legal Library</button>
 <button class="tab" onclick="showTab('audit',this)">Final Audit</button>
@@ -425,6 +426,27 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <label>AI Re-Editing Prompt</label>
 <textarea id="reeditPrompt" rows="9" placeholder="A review prompt will be prepared here. Copy it to ChatGPT, then paste the revised text back into the editor above."></textarea>
 <p class="small">Workflow: extract → copy prompt to ChatGPT → review the proposed revision → paste only approved revisions into the editor → export a separate .docx. The exported document is a clean text-based Word document; it does not promise to preserve the source document's original layout.</p>
+</div>
+</section>
+
+<!-- DOCUMENT SYNTHESIZER -->
+<section id="synth" class="panel">
+<div class="card">
+<h2>Document Synthesizer &amp; Case Distributor</h2>
+<div class="notice"><strong>Purpose:</strong> Extract text from a Word document, divide it into paragraphs, and provisionally suggest where each paragraph may belong in the case record. This is rule-based sorting, not legal interpretation or verification.</div>
+<div class="filebox">
+<label for="synthUpload">Upload source Word document (.docx)</label>
+<input id="synthUpload" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="loadSynthDocument(event)">
+<p class="small">Text extraction uses Mammoth.js. Tables and complex document structures may not be represented in the extracted text. PDF and legacy .doc files are not supported in this first release.</p>
+</div>
+<p id="synthStatus" class="status">No source document loaded.</p>
+<label>Source document title</label><input id="synthTitle" placeholder="Original filename or document description">
+<div class="actions">
+<button class="secondary" onclick="classifySynthDocument()">Classify / Refresh Paragraph Suggestions</button>
+<button class="secondary" onclick="clearSynthDocument()">Clear Workspace</button>
+</div>
+<div class="warning">Review every paragraph and its destination. Select an appropriate destination, edit the proposed text if necessary, then use its individual approval button. Approved items are added without replacing existing case information. Source filename and paragraph number are retained as internal metadata and are not inserted into the pleading text.</div>
+<div id="synthReview"></div>
 </div>
 </section>
 
@@ -1850,6 +1872,82 @@ function loadScript(src){return new Promise((resolve,reject)=>{const s=document.
 function prepareReeditPrompt(){const text=val("reeditText").trim();if(!text){alert("Upload a Word document or paste document text first.");return;}const prompt=`You are assisting with Philippine legal document editing. Revise the document below using clear, concise, professional legal English. Preserve the author's factual allegations, legal theory, names, dates, citations, quotations, paragraph sequence and intended reliefs. Do not invent facts, legal authorities, case citations or quotations. Do not silently remove substantive content. Flag inconsistencies, unclear passages and legal matters requiring verification separately. Return (1) the complete revised document and (2) a concise list of material edits and issues requiring the author's decision.\n\nDOCUMENT TITLE: ${val("reeditTitle")||"Untitled document"}\n\nDOCUMENT TEXT:\n${text}`;setVal("reeditPrompt",prompt);el("reeditStatus").textContent="Prompt prepared. Copy it to ChatGPT, review the result, and paste only the approved revised text into the editor.";}
 function clearReedit(){if(!confirm("Clear the re-editing workspace? The original uploaded file is not affected."))return;["reeditTitle","reeditText","reeditPrompt"].forEach(id=>setVal(id,""));el("reeditStatus").textContent="Workspace cleared.";el("docxUpload").value="";}
 async function downloadReeditedDocx(){const text=val("reeditText").trim();if(!text){alert("There is no revised text to export.");return;}if(!window.docx){alert("Word export requires an internet connection to load the document library.");return;}const {Document,Packer,Paragraph,TextRun,AlignmentType}=window.docx;const paragraphs=text.split(/\n\s*\n/).map(t=>new Paragraph({children:[new TextRun({text:t.replace(/\n/g," "),font:"Arial",size:24})],spacing:{after:160,line:360},alignment:AlignmentType.JUSTIFIED}));const doc=new Document({sections:[{properties:{page:{size:{width:12240,height:18720},margin:{top:1440,right:1440,bottom:1440,left:2160}}},children:paragraphs}]});try{const blob=await Packer.toBlob(doc);downloadBlob(blob,(val("reeditTitle")||"Revised_Document").replace(/\.docx$/i,"").replace(/[^a-z0-9_-]/gi,"_")+"_REVISED.docx");}catch(e){alert("Could not create the revised Word file: "+e.message);}}
+
+/* DOCUMENT SYNTHESIZER & INTELLIGENT CASE DISTRIBUTOR */
+let synthParagraphs=[];
+function classifyParagraph(text){
+const t=text.trim(), low=t.toLowerCase();
+if(/^(prayer|wherefore|in view of the foregoing|premises considered)/i.test(t)||/respectfully pray|prays that|relief sought/.test(low))return "prayer";
+if(/\b(gr no\.|a\.m\. no\.|republic act no\.|ra no\.|executive order no\.|administrative order no\.|section \d+|article [ivxlcdm]+)\b/i.test(t))return "authority";
+if(/\b(annex|exhibit)\s*["'“”]?[a-z0-9-]+|attached hereto|marked as annex/i.test(t))return "annex";
+if(/\b(complainant|respondent|public officer|municipal mayor|regional director|chairperson)\b/i.test(t)&&/was the|serves as|in his capacity|holding the position/i.test(low))return "respondent";
+if(/\b(whether|therefore|accordingly|constitutes|violated|liable|jurisprudence|doctrine|under the law)\b/i.test(low))return "argument";
+if(/\b(on or about|on the \d{1,2}|dated |received|issued|conducted|occurred|visited|submitted|filed|approved|denied)\b/i.test(low))return "fact";
+return "review";
+}
+function destinationLabel(v){return ({fact:"Material fact",argument:"Issue / argument",authority:"Case legal authority",annex:"Annex record",prayer:"Prayer / reliefs",background:"General background",skip:"Do not insert",review:"Needs manual classification"})[v]||"Needs manual classification";}
+async function loadSynthDocument(event){
+const file=event.target.files?.[0];if(!file)return;
+if(!/\.docx$/i.test(file.name)){alert("Please upload a .docx file.");event.target.value="";return;}
+el("synthStatus").textContent="Extracting document text…";
+try{
+if(!window.mammoth)await loadScript("https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js");
+const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+setVal("synthTitle",file.name);
+synthParagraphs=(result.value||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map((text,i)=>({id:uid(),number:i+1,text,destination:classifyParagraph(text),approved:false}));
+renderSynthReview();
+el("synthStatus").textContent="Extracted "+synthParagraphs.length+" paragraph(s) from "+file.name+". "+(result.messages?.length||0)+" extraction notice(s).";
+}catch(e){el("synthStatus").textContent="Extraction failed: "+e.message;}
+event.target.value="";
+}
+function classifySynthDocument(){
+if(!synthParagraphs.length){alert("Upload a .docx document first.");return;}
+synthParagraphs=synthParagraphs.map(p=>p.approved?p:{...p,destination:classifyParagraph(p.text)});
+renderSynthReview();
+}
+function renderSynthReview(){
+const box=el("synthReview");if(!box)return;
+const opts=[["review","Needs manual classification"],["fact","Material fact"],["argument","Issue / argument"],["authority","Case legal authority"],["annex","Annex record"],["prayer","Prayer / reliefs"],["background","General background"],["skip","Do not insert"]];
+box.innerHTML=synthParagraphs.map((p,i)=>`<div class="record" id="synthItem${i}">
+<strong>Source paragraph ${p.number}</strong> <span class="small">${p.approved?"· Already added": "· Pending review"}</span>
+<label>Suggested destination</label>
+<select id="synthDest${i}" onchange="setSynthDestination(${i},this.value)" ${p.approved?"disabled":""}>${opts.map(o=>`<option value="${o[0]}" ${p.destination===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
+<label>Extracted paragraph (editable before approval)</label>
+<textarea id="synthText${i}" rows="4" ${p.approved?"disabled":""}>${esc(p.text)}</textarea>
+<p class="small">Source: ${esc(val("synthTitle")||"Untitled source")} · Paragraph ${p.number}</p>
+${p.approved?'<span class="good">Added to case record. Further insertion is locked for this workspace.</span>':`<button type="button" class="primary" onclick="approveSynthParagraph(${i})">Approve and Add to Case</button>`}
+</div>`).join("")||'<p class="small">No paragraphs are available for review.</p>';
+}
+function setSynthDestination(i,v){if(synthParagraphs[i]&&!synthParagraphs[i].approved)synthParagraphs[i].destination=v;}
+function approveSynthParagraph(i){
+const p=synthParagraphs[i];if(!p||p.approved)return;
+const content=val("synthText"+i).trim(), dest=val("synthDest"+i);
+if(!content){alert("The paragraph is empty.");return;}
+if(dest==="review"){alert("Please classify this paragraph manually before adding it.");return;}
+if(dest==="skip"){if(!confirm("Mark this paragraph as reviewed without inserting it into the case?"))return;p.approved=true;p.text=content;renderSynthReview();return;}
+if(dest==="fact"){
+facts.push({id:uid(),date:"",description:content,persons:"",docDate:"",annexIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number}});
+}else if(dest==="argument"){
+issues.push({id:uid(),title:"",briefFacts:"",argument:content,legalBasis:"",jurisprudence:"",conclusion:"",anticipatedDefense:"",rebuttalDraft:"",rebuttalAuthorities:"",rebuttalAssessment:"",annexIds:[],respondentIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number}});
+}else if(dest==="authority"){
+laws.push({id:uid(),type:"Authority – extracted, unverified",title:content.slice(0,180),detail:"Extracted from "+(val("synthTitle")||"source document")+"; paragraph "+p.number,principle:content,application:"",source:"Source document: "+(val("synthTitle")||"Untitled")+"; paragraph "+p.number+"; verify against the official text."});
+}else if(dest==="annex"){
+const number=nextAnnexNumber++;
+annexes.push({id:uid(),number,label:annexLabel(number),title:content.slice(0,180),date:"",source:val("synthTitle"),form:"Extracted document reference – verify",purposes:["Extracted reference only; identify and review the actual supporting document."]});
+}else if(dest==="prayer"){
+setVal("reliefs",[val("reliefs"),content].filter(Boolean).join("\n\n"));
+}else if(dest==="background"){
+setVal("background",[val("background"),content].filter(Boolean).join("\n\n"));
+}
+p.text=content;p.destination=dest;p.approved=true;
+renderAll();renderSynthReview();
+el("synthStatus").textContent="Paragraph "+p.number+" added as "+destinationLabel(dest)+". Save the case to retain this change.";
+}
+function clearSynthDocument(){
+if(synthParagraphs.some(p=>p.approved)&&!confirm("Clear this workspace? Approved paragraphs already added to the case will remain in the case record."))return;
+synthParagraphs=[];setVal("synthTitle","");if(el("synthUpload"))el("synthUpload").value="";
+el("synthReview").innerHTML="";el("synthStatus").textContent="Workspace cleared. Approved items remain in the case.";
+}
 
 /* FINAL AUDIT */
 
