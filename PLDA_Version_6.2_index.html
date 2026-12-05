@@ -86,6 +86,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <button class="tab" onclick="showTab('annexes',this)">Annexes</button>
 <button class="tab" onclick="showTab('issues',this)">Arguments</button>
 <button class="tab" onclick="showTab('theory',this)">Case Theory / Liability</button>
+<button class="tab" onclick="showTab('relief',this)">Prayer Sufficiency</button>
 <button class="tab" onclick="showTab('ai',this)">AI Assistant</button>
 <button class="tab" onclick="showTab('writing',this)">Writing Assistant</button>
 <button class="tab" onclick="showTab('reedit',this)">Document Re-Editing</button>
@@ -568,7 +569,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <!-- AUDIT -->
 <section id="audit" class="panel">
 <div class="card">
-<div class="filebox pdf-analyzer-upload"><strong>PDF upload and text synthesis</strong><label for="pdf_audit">Upload PDF for this analyzer</label><input id="pdf_audit" type="file" accept=".pdf,application/pdf" onchange="extractAnalyzerPdf(event,'audit')"><p id="pdfStatus_audit" class="small">No PDF loaded. Text-based PDFs are supported; scanned/image-only PDFs require OCR separately.</p><label>Extracted PDF text — review before use</label><textarea id="pdfText_audit" rows="5" placeholder="Extracted text will appear here for review."></textarea><div class="actions"><button type="button" class="secondary" onclick="applyAnalyzerPdf('audit','__audit__')">Use extracted text in this analyzer</button><button type="button" class="secondary" onclick="clearAnalyzerPdf('audit')">Clear PDF text</button></div></div>
+<div class="filebox pdf-analyzer-upload"><strong>PDF upload and text synthesis</strong><label for="pdf_audit">Upload PDF for this analyzer</label><input id="pdf_audit" type="file" accept=".pdf,application/pdf" onchange="extractAnalyzerPdf(event,'audit')"><p id="pdfStatus_audit" class="small">No PDF loaded. Text-based PDFs are supported; scanned/image-only PDFs require OCR separately.</p><label>Extracted PDF text — review before use</label><textarea id="pdfText_audit" rows="5" placeholder="Extracted text will appear here for review."></textarea><label>PDF material for human audit review</label><textarea id="pdfContext_audit" rows="3" placeholder="Reviewed PDF notes will be considered during the audit."></textarea><div class="actions"><button type="button" class="secondary" onclick="applyAnalyzerPdf('audit','__audit__')">Use extracted text in this analyzer</button><button type="button" class="secondary" onclick="clearAnalyzerPdf('audit')">Clear PDF text</button></div></div>
 <h2>12. Maradya Red Final Legal Audit</h2>
 <p class="small">Run the audit after completing the material facts, annexes, arguments and respondent information.</p>
 <div class="actions">
@@ -586,7 +587,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </section>
 
 <section id="intelligence" class="panel"><div class="card">
-<div class="filebox pdf-analyzer-upload"><strong>PDF upload and text synthesis</strong><label for="pdf_intelligence">Upload PDF for this analyzer</label><input id="pdf_intelligence" type="file" accept=".pdf,application/pdf" onchange="extractAnalyzerPdf(event,'intelligence')"><p id="pdfStatus_intelligence" class="small">No PDF loaded. Text-based PDFs are supported; scanned/image-only PDFs require OCR separately.</p><label>Extracted PDF text — review before use</label><textarea id="pdfText_intelligence" rows="5" placeholder="Extracted text will appear here for review."></textarea><div class="actions"><button type="button" class="secondary" onclick="applyAnalyzerPdf('intelligence','__intel__')">Use extracted text in this analyzer</button><button type="button" class="secondary" onclick="clearAnalyzerPdf('intelligence')">Clear PDF text</button></div></div><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
+<div class="filebox pdf-analyzer-upload"><strong>PDF upload and text synthesis</strong><label for="pdf_intelligence">Upload PDF for this analyzer</label><input id="pdf_intelligence" type="file" accept=".pdf,application/pdf" onchange="extractAnalyzerPdf(event,'intelligence')"><p id="pdfStatus_intelligence" class="small">No PDF loaded. Text-based PDFs are supported; scanned/image-only PDFs require OCR separately.</p><label>Extracted PDF text — review before use</label><textarea id="pdfText_intelligence" rows="5" placeholder="Extracted text will appear here for review."></textarea><label>PDF material for case intelligence review</label><textarea id="pdfContext_intelligence" rows="3" placeholder="Reviewed PDF notes will be considered in the case review."></textarea><div class="actions"><button type="button" class="secondary" onclick="applyAnalyzerPdf('intelligence','__intel__')">Use extracted text in this analyzer</button><button type="button" class="secondary" onclick="clearAnalyzerPdf('intelligence')">Clear PDF text</button></div></div><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
 <div class="actions">
@@ -617,8 +618,7 @@ const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
 let caseTheory={core:"",factIds:[],annexIds:[],elements:"",respondentIds:[],application:"",liability:"",defenses:"",causation:"",reliefs:"",gaps:"",draft:""};
-reliefAnalysis={reliefs:"",authority:"",facts:"",evidence:"",respondents:"",procedure:"",defenses:"",output:""};
-let reliefAnalysis={reliefs:"",authority:"",facts:"",evidence:"",respondents:"",procedure:"",defenses:"",output:""};
+let reliefAnalysis={reliefs:"",authority:"",facts:"",evidence:"",respondents:"",procedure:"",defenses:"",output:"",auditPdf:"",intelPdf:""};
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -744,6 +744,7 @@ projectDetails=[];
 laws=[];
 auditFindings=[];auditHistory=[];
 caseTheory={core:"",factIds:[],annexIds:[],elements:"",respondentIds:[],application:"",liability:"",defenses:"",causation:"",reliefs:"",gaps:"",draft:""};
+reliefAnalysis={reliefs:"",authority:"",facts:"",evidence:"",respondents:"",procedure:"",defenses:"",output:"",auditPdf:"",intelPdf:""};
 nextAnnexNumber=1;
 aiDraft="";
 setVal("aiPrompt","");
@@ -1957,7 +1958,7 @@ renderLaws();
 }
 
 /* MASTER THEORY-TO-PRAYER RELIEF SUFFICIENCY ANALYZER */
-function renderReliefAnalysis(){const m={raReliefs:"reliefs",raAuthority:"authority",raFacts:"facts",raEvidence:"evidence",raRespondents:"respondents",raProcedure:"procedure",raDefenses:"defenses",raOutput:"output"};Object.entries(m).forEach(([id,k])=>{const e=el(id);if(e){e.value=reliefAnalysis[k]||"";if(id!=="raOutput")e.oninput=()=>reliefAnalysis[k]=e.value;}});}
+function renderReliefAnalysis(){const m={raReliefs:"reliefs",raAuthority:"authority",raFacts:"facts",raEvidence:"evidence",raRespondents:"respondents",raProcedure:"procedure",raDefenses:"defenses",raOutput:"output",pdfContext_audit:"auditPdf",pdfContext_intelligence:"intelPdf"};Object.entries(m).forEach(([id,k])=>{const e=el(id);if(e){e.value=reliefAnalysis[k]||"";if(id!=="raOutput")e.oninput=()=>reliefAnalysis[k]=e.value;}});}
 function reliefSufficiencyText(){
 const r=reliefAnalysis,items=(r.reliefs||"").split(/\n+/).map(x=>x.trim()).filter(Boolean),c=[["Specific reliefs separately stated",items.length>0],["Legal basis and forum authority identified",!!r.authority.trim()],["Material facts mapped",!!r.facts.trim()],["Evidence and annexes identified",!!r.evidence.trim()],["Individual respondent nexus addressed",!!r.respondents.trim()],["Jurisdiction and procedural prerequisites addressed",!!r.procedure.trim()],["Defenses, legal limits and alternatives considered",!!r.defenses.trim()]],nl=String.fromCharCode(10);
 return ["MASTER THEORY-TO-PRAYER RELIEF SUFFICIENCY REVIEW","REQUESTED RELIEFS:"+nl+(items.map((x,i)=>(i+1)+". "+x).join(nl)||"No distinct relief entered."),"COMPLETENESS CHECK:"+nl+c.map(x=>(x[1]?"[ADDRESSED] ":"[GAP] ")+x[0]).join(nl),"RELIEF-BY-RELIEF REVIEW:"+nl+items.map((x,i)=>(i+1)+". "+x+nl+"Legal basis: "+(r.authority||"Not mapped.")+nl+"Facts: "+(r.facts||"Not mapped.")+nl+"Evidence: "+(r.evidence||"Not mapped.")+nl+"Respondent nexus: "+(r.respondents||"Not mapped.")+nl+"Procedure: "+(r.procedure||"Not assessed.")+nl+"Defenses / limits: "+(r.defenses||"Not assessed.")).join(nl+nl),"OVERALL ASSESSMENT:"+nl+c.filter(x=>x[1]).length+" of "+c.length+" completeness areas addressed. This is not a merits score or prediction of outcome.","HUMAN REVIEW:"+nl+"Verify forum jurisdiction and remedial authority, current law, standing, timeliness, exhaustion or exceptions, notice/service, evidentiary support and the proper procedural vehicle. Remove relief unsupported by law or record; consider narrower alternatives."].join(nl+nl);
@@ -2121,9 +2122,11 @@ event.target.value="";
 function applyAnalyzerPdf(section,target){
 const item=analyzerPdfCache[section],text=val("pdfText_"+section).trim();if(!text){alert("Upload and extract a PDF first.");return;}
 if(target==="__synth__"){synthParagraphs=text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map((p,i)=>({id:uid(),number:i+1,text:p,destination:classifyParagraph(p),approved:false}));setVal("synthTitle",item?.name||"PDF source");renderSynthReview();if(el("synthStatus"))el("synthStatus").textContent="Loaded "+synthParagraphs.length+" PDF-derived paragraphs. Review each before approval.";
+}else if(target==="__fact__"){facts.push({id:uid(),date:"",description:"PDF-derived material from "+(item?.name||"source PDF")+". Review and separate into distinct dated events as appropriate.\n\n"+text,persons:"",docDate:"",annexIds:[],sourceRef:{file:item?.name||"PDF",pages:item?.pages||0}});renderFacts();
+}else if(target==="__annex__"){const n=nextAnnexNumber++;annexes.push({id:uid(),number:n,label:annexLabel(n),title:item?.name||"PDF document",date:"",source:"Uploaded PDF",form:"PDF – original should be retained",purposes:["Extracted text is a review aid only. Identify the specific evidentiary purpose after examining the original document."],extractedText:text});renderAnnexes();
 }else if(target==="__issue__"){issues.push({id:uid(),title:"PDF-derived issue — classify and verify",briefFacts:"Source: "+(item?.name||"PDF")+"\n\n"+text,argument:"",legalBasis:"",jurisprudence:"",conclusion:"",anticipatedDefense:"",ruleElements:"",elementEvidence:"",applicationAnalysis:"",contraryAuthorities:"",proofGaps:"",requestedFinding:"",argumentFramework:"",rebuttalDraft:"",rebuttalAuthorities:"",rebuttalAssessment:"",annexIds:[],respondentIds:[]});renderIssues();
 }else if(target==="__relief__"){const e=el("raEvidence");e.value=[e.value.trim(),"PDF source: "+(item?.name||"PDF")+"\n"+text].filter(Boolean).join("\n\n");reliefAnalysis.evidence=e.value;
-}else if(target==="__audit__"||target==="__intel__"){const e=el("raProcedure");e.value=[e.value.trim(),"PDF source for manual review: "+(item?.name||"PDF")+"\n"+text].filter(Boolean).join("\n\n");reliefAnalysis.procedure=e.value;
+}else if(target==="__audit__"||target==="__intel__"){const key=target==="__audit__"?"auditPdf":"intelPdf",id=target==="__audit__"?"pdfContext_audit":"pdfContext_intelligence",e=el(id);reliefAnalysis[key]=[reliefAnalysis[key]||"","Source: "+(item?.name||"PDF")+"\n"+text].filter(Boolean).join("\n\n");if(e)e.value=reliefAnalysis[key];
 }else{const e=el(target);if(!e){alert("No compatible field; copy the extracted text manually.");return;}e.value=[e.value.trim(),"PDF source: "+(item?.name||"PDF")+"\n"+text].filter(Boolean).join("\n\n");e.dispatchEvent(new Event("input",{bubbles:true}));}
 }
 function clearAnalyzerPdf(section){delete analyzerPdfCache[section];if(el("pdfText_"+section))el("pdfText_"+section).value="";if(el("pdfStatus_"+section))el("pdfStatus_"+section).textContent="PDF text cleared. Text already inserted into case fields remains.";if(el("pdf_"+section))el("pdf_"+section).value="";}
@@ -2238,6 +2241,7 @@ if(!String(x.anticipatedDefense||"").trim())add("rebuttal-defense-"+x.id,"Advers
 if(!String(x.rebuttalDraft||"").trim())add("rebuttal-draft-"+x.id,"Adversarial testing","Moderate","No anticipatory rebuttal is recorded","Issue "+(i+1)+" has no anticipatory response.","A foreseeable defense may remain unanswered in the principal argument.","Consider whether a concise response belongs in the original argument, supported by facts and verified authority.");
 if(!String(x.rebuttalAssessment||"").trim())add("rebuttal-weakness-"+x.id,"Adversarial testing","Minor","No neutral weakness assessment is recorded","Issue "+(i+1)+" has no note identifying unresolved weaknesses or contrary authority.","A candid assessment can prevent overstatement and direct further research.","Record factual gaps, adverse authority, evidentiary objections or explain why none has yet been identified.");
 });
+if(reliefAnalysis.intelPdf)add("pdf-intel-review","Evidence review","Moderate","PDF material is awaiting human case review","A PDF was uploaded and extracted for the case intelligence workspace.","Extracted text is not automatically verified, authenticated or assessed for admissibility.","Compare the extracted text with the original PDF, confirm page references, and identify the propositions it actually supports.");
 if(!val("reliefs").trim())add("reliefs-empty","Relief and procedure","Major","No prayer or reliefs are recorded","The reliefs field is blank.","The requested action or remedy should be clear and consistent with the forum's authority.","State each specific relief and verify that the chosen forum may grant it.");
 return out;
 }
@@ -2300,6 +2304,7 @@ add(facts.length>0||!!val("background"),"Major","Material facts or background en
 add(issues.length>0,"Major","At least one legal issue entered");
 add(annexes.length>0,"Moderate","Annex Registry contains documents");
 add(!!val("reliefs"),"Moderate","Reliefs sought entered");
+add(!!reliefAnalysis.auditPdf,"Moderate","PDF material noted for manual audit (not automatically verified)");
 
 respondents.forEach((r,i)=>{
 add(!!r.act,"Major",`Respondent No. ${i+1}: specific alleged conduct recorded`);
