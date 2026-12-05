@@ -535,7 +535,7 @@ const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 
 const fields=[
-"title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode",
+"title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
 "complainant","agency","counsel","background","acts","offenses",
 "prejudice","reliefs","tone","instructions"
 ];
@@ -669,7 +669,8 @@ laws,
 nextAnnexNumber,
 aiDraft:val("aiReturnedDraft"),
 updated:new Date().toISOString(),
-version:"6.2"
+version:"6.2",
+formatProfile:val("formatProfile")||"ombudsman"
 };
 }
 
@@ -704,6 +705,7 @@ const d=getCases().find(x=>String(x.id)===String(id));
 if(!d)return;
 
 fields.forEach(x=>setVal(x,d[x]));
+setVal("formatProfile",d.formatProfile||"ombudsman");
 currentId=d.id;
 
 annexes=Array.isArray(d.annexes)?d.annexes:[];
@@ -1953,7 +1955,17 @@ line:360
 }));
 };
 
-const head=t=>add(t,{
+const profile=val("formatProfile")||"ombudsman";
+const profileTitles={ombudsman:"COMPLAINT-AFFIDAVIT",administrative:"ADMINISTRATIVE COMPLAINT / POSITION PAPER",memorandum:"LEGAL MEMORANDUM",petition:"PETITION / APPLICATION",affidavit:"AFFIDAVIT",general:"FORMAL PLEADING"};
+const sectionNames={
+ombudsman:{"I. PARTIES":"I. PARTIES","II. GENERAL BACKGROUND":"II. GENERAL BACKGROUND","PROJECT AND REGULATORY DETAILS":"PROJECT AND REGULATORY DETAILS","III. STATEMENT OF FACTS":"III. STATEMENT OF FACTS","IV. DISCUSSION AND ARGUMENTS":"IV. DISCUSSION AND ARGUMENTS","V. INDIVIDUAL ACCOUNTABILITY":"V. INDIVIDUAL ACCOUNTABILITY","VI. PRAYER":"VI. PRAYER","VII. VERIFICATION AND CERTIFICATION":"VII. VERIFICATION AND CERTIFICATION","VIII. INDEX OF ANNEXES":"VIII. INDEX OF ANNEXES"},
+administrative:{"I. PARTIES":"I. PARTIES AND NATURE OF THE ACTION","II. GENERAL BACKGROUND":"II. MATERIAL BACKGROUND","PROJECT AND REGULATORY DETAILS":"PROJECT AND REGULATORY DETAILS","III. STATEMENT OF FACTS":"III. MATERIAL FACTS","IV. DISCUSSION AND ARGUMENTS":"IV. ISSUES AND ARGUMENTS","V. INDIVIDUAL ACCOUNTABILITY":"V. INDIVIDUAL ACCOUNTABILITY","VI. PRAYER":"VI. PRAYER","VII. VERIFICATION AND CERTIFICATION":"VERIFICATION / CERTIFICATION (IF REQUIRED)","VIII. INDEX OF ANNEXES":"ANNEXES / SUPPORTING RECORDS"},
+memorandum:{"I. PARTIES":"I. QUESTION PRESENTED AND PARTIES","II. GENERAL BACKGROUND":"II. BRIEF ANSWER / EXECUTIVE SUMMARY","PROJECT AND REGULATORY DETAILS":"RELEVANT PROJECT AND REGULATORY CONTEXT","III. STATEMENT OF FACTS":"III. FACTUAL BACKGROUND","IV. DISCUSSION AND ARGUMENTS":"IV. GOVERNING LAW AND ANALYSIS","V. INDIVIDUAL ACCOUNTABILITY":"RESPONSIBILITY ANALYSIS","VI. PRAYER":"V. CONCLUSION / RECOMMENDATION","VII. VERIFICATION AND CERTIFICATION":"AUTHENTICATION / LIMITATIONS (IF APPLICABLE)","VIII. INDEX OF ANNEXES":"APPENDIX: SUPPORTING MATERIALS"},
+petition:{"I. PARTIES":"I. PARTIES","II. GENERAL BACKGROUND":"II. JURISDICTION, VENUE AND BACKGROUND","PROJECT AND REGULATORY DETAILS":"PROJECT AND REGULATORY DETAILS","III. STATEMENT OF FACTS":"III. STATEMENT OF FACTS","IV. DISCUSSION AND ARGUMENTS":"IV. GROUNDS AND ARGUMENTS","V. INDIVIDUAL ACCOUNTABILITY":"V. RESPONDENTS / PERSONS AFFECTED","VI. PRAYER":"VI. PRAYER","VII. VERIFICATION AND CERTIFICATION":"VERIFICATION AND CERTIFICATION (AS REQUIRED)","VIII. INDEX OF ANNEXES":"ANNEXES"},
+affidavit:{"I. PARTIES":"I. AFFIANT AND PERSONS IDENTIFIED","II. GENERAL BACKGROUND":"II. PERSONAL KNOWLEDGE AND BASIS OF TESTIMONY","PROJECT AND REGULATORY DETAILS":"RELEVANT IDENTIFYING DETAILS","III. STATEMENT OF FACTS":"III. SWORN STATEMENTS","IV. DISCUSSION AND ARGUMENTS":"LEGAL CONTEXT (IF REQUIRED)","V. INDIVIDUAL ACCOUNTABILITY":"PERSONS REFERRED TO IN THIS AFFIDAVIT","VI. PRAYER":"RELIEF (ONLY IF APPROPRIATE)","VII. VERIFICATION AND CERTIFICATION":"IV. SIGNATURE AND JURAT","VIII. INDEX OF ANNEXES":"IDENTIFIED EXHIBITS / ANNEXES"},
+general:{"I. PARTIES":"I. PARTIES","II. GENERAL BACKGROUND":"II. BACKGROUND","PROJECT AND REGULATORY DETAILS":"RELEVANT DETAILS","III. STATEMENT OF FACTS":"III. STATEMENT OF FACTS","IV. DISCUSSION AND ARGUMENTS":"IV. DISCUSSION AND ARGUMENTS","V. INDIVIDUAL ACCOUNTABILITY":"V. RESPONSIBILITY","VI. PRAYER":"V. PRAYER","VII. VERIFICATION AND CERTIFICATION":"VERIFICATION / CERTIFICATION (IF REQUIRED)","VIII. INDEX OF ANNEXES":"ANNEXES"}
+};
+const head=t=>add((sectionNames[profile]||sectionNames.ombudsman)[t]||t,{
 bold:true,
 heading:HeadingLevel.HEADING_1,
 after:220
@@ -1964,7 +1976,7 @@ const body=t=>{if(t)add(t)};
 add((val("officeHeading")||"OFFICE OF THE OMBUDSMAN").toUpperCase(),{bold:true,alignment:AlignmentType.CENTER,size:24,after:40});
 if(val("officeAddress"))add(val("officeAddress"),{alignment:AlignmentType.CENTER,size:20,after:100});
 add("REPUBLIC OF THE PHILIPPINES",{bold:true,alignment:AlignmentType.CENTER,size:22,after:60});
-add(val("title").toUpperCase(),{bold:true,alignment:AlignmentType.CENTER,size:28,after:120});
+add((profileTitles[profile]||val("title")).toUpperCase(),{bold:true,alignment:AlignmentType.CENTER,size:28,after:120});
 const leftCaption=[new Paragraph({children:[new TextRun({text:"COMPLAINANT:",bold:true,font:"Arial"})]}),new Paragraph({children:[new TextRun({text:val("complainant"),font:"Arial"})]})]; respondents.forEach((r,n)=>{leftCaption.push(new Paragraph({children:[new TextRun({text:"-versus-",italics:true,font:"Arial"})]}));leftCaption.push(new Paragraph({children:[new TextRun({text:(r.name||("Respondent No. "+(n+1)))+(r.position?", "+r.position:""),font:"Arial"})]}));}); const rightCaption=[new Paragraph({children:[new TextRun({text:"Case No. "+(val("caseNumber")||"________________"),font:"Arial"})]}),new Paragraph({children:[new TextRun({text:"For: "+(val("forNature")||val("caseType")||"________________"),font:"Arial"})]})]; children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({children:[new TableCell({width:{size:58,type:WidthType.PERCENTAGE},children:leftCaption}),new TableCell({width:{size:42,type:WidthType.PERCENTAGE},children:rightCaption})]})]}));
 if(val("caseDate"))add("Date: "+val("caseDate"));
 
