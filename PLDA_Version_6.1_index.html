@@ -45,7 +45,7 @@ hr{border:0;border-top:1px solid #e3e8ee;margin:15px 0}
 .bad{color:#ad3434}
 .purpose{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:13px}
 .purpose input{width:auto;margin-top:2px}
-.refline{font-size:12px;color:#64748b;margin:5px 0}
+.refline{font-size:12px;color:#64748b;margin:5px 0}.pleading-sheet{background:#fff;border:1px solid #cbd5e1;padding:18px;max-width:850px;margin:12px auto;font-family:"Times New Roman",serif;color:#111}.pleading-caption{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin:18px 0;border:1px solid #333;padding:12px;min-height:120px}.pleading-caption>div{white-space:pre-wrap;overflow-wrap:anywhere}.guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.prompt{font-size:12px;color:#64748b;margin:4px 0 8px}.sheet-heading{text-align:center;font-weight:bold;white-space:pre-wrap}@media(max-width:600px){.pleading-caption,.guide-grid{grid-template-columns:1fr}}
 .authority{border:1px solid #d5dfeb;border-left:4px solid #174b80;border-radius:8px;padding:13px;margin:10px 0}
 .authority blockquote{margin:8px 0;padding:9px 12px;background:#f5f7fa;border-left:3px solid #9aadc2;white-space:pre-wrap}
 .toolbar{display:flex;gap:6px;flex-wrap:wrap}
@@ -60,7 +60,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <header>
 <h1>PLDA</h1>
 <p>Philippine Legal Drafting Assistant</p>
-<p>Version 6.0 – Legal Drafting, Re-Editing and Reusable Authorities Library</p>
+<p>Version 6.1 – Guided Pleading and Legal Drafting Workspace</p>
 </header>
 
 <main>
@@ -91,6 +91,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <button class="tab" onclick="showTab('audit',this)">Final Audit</button>
 </div>
 
+<!-- GUIDED PLEADING --><section id="pleading" class="panel"><div class="card"><h2>Guided Pleading Builder</h2><p class="notice">Synchronized drafting view: entries update corresponding Case Details fields. Prompts are guidance only. Verify facts and complete all blanks before filing.</p><div class="guide-grid"><div><label>Office / Tribunal Heading</label><input id="guideOffice"><p class="prompt">Use the correct office or tribunal.</p></div><div><label>Office Address</label><textarea id="guideAddress" rows="2" placeholder="Verified official address"></textarea><p class="prompt">Verify the current official address.</p></div><div><label>Case / Pleading Title</label><input id="guideTitle"></div><div><label>Case No.</label><input id="guideCaseNumber" placeholder="Leave blank if not assigned"></div></div><label>Complainant / Petitioner / Plaintiff</label><textarea id="guideComplainant" rows="3" placeholder="Full legal name, capacity and address"></textarea><label>For:</label><input id="guideFor" placeholder="Nature of complaint or action"><p class="prompt">Do not invent a docket number or factual detail.</p></div><div class="card"><h2>Live Pleading Caption Preview</h2><div class="pleading-sheet"><div class="sheet-heading" id="previewOffice">OFFICE / TRIBUNAL</div><div class="sheet-heading" id="previewAddress"></div><div class="pleading-caption"><div id="previewParties">COMPLAINANT / PETITIONER</div><div><strong>Case No.</strong> <span id="previewCaseNumber">________________</span><br><br><strong>For:</strong> <span id="previewFor">________________</span></div></div><p class="small">Preview only. Check spacing and pagination in Word.</p></div></div></section>
 <!-- CASE DETAILS -->
 <section id="case" class="panel active">
 
@@ -99,7 +100,10 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <label>Case Title</label>
 <input id="title" placeholder="e.g. Complaint-Affidavit concerning...">
 <label>Case Number</label>
-<input id="caseNumber" placeholder="Optional">
+<input id="caseNumber" placeholder="Leave blank if not assigned">
+<label>For (Nature of Complaint / Action)</label><input id="forNature" placeholder="e.g. Administrative Complaint for Grave Misconduct">
+<label>Office / Tribunal Heading</label><input id="officeHeading" value="OFFICE OF THE OMBUDSMAN">
+<label>Office Address</label><textarea id="officeAddress" rows="2" placeholder="Enter verified official address"></textarea>
 <label>Nature of Document</label>
 <select id="caseType">
 <option>Ombudsman Complaint-Affidavit</option>
@@ -488,11 +492,14 @@ const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 
 const fields=[
-"title","caseNumber","caseType","caseDate","caseStatus","draftMode",
+"title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode",
 "complainant","agency","counsel","background","acts","offenses",
 "prejudice","reliefs","tone","instructions"
 ];
 
+function syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
+function syncGuideToCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(m[g],val(g)));updatePleadingPreview();}
+function updatePleadingPreview(){if(!el("previewOffice"))return;el("previewOffice").textContent=val("guideOffice")||"OFFICE / TRIBUNAL";el("previewAddress").textContent=val("guideAddress");el("previewParties").textContent=val("guideComplainant")||"COMPLAINANT / PETITIONER";el("previewCaseNumber").textContent=val("guideCaseNumber")||"________________";el("previewFor").textContent=val("guideFor")||"________________";}
 function uid(){
 return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 }
@@ -1888,12 +1895,13 @@ after:220
 
 const body=t=>{if(t)add(t)};
 
-add("REPUBLIC OF THE PHILIPPINES",{bold:true,alignment:AlignmentType.CENTER,size:24,after:40});
-add("OFFICE OF THE OMBUDSMAN",{bold:true,alignment:AlignmentType.CENTER,size:24,after:180});
-add(val("title").toUpperCase(),{bold:true,alignment:AlignmentType.CENTER,size:30,after:100});
-add(val("caseType"),{alignment:AlignmentType.CENTER,after:300});
-
-if(val("caseNumber"))add("Case Number: "+val("caseNumber"));
+add((val("officeHeading")||"OFFICE OF THE OMBUDSMAN").toUpperCase(),{bold:true,alignment:AlignmentType.CENTER,size:24,after:40});
+if(val("officeAddress"))add(val("officeAddress"),{alignment:AlignmentType.CENTER,size:20,after:100});
+add("REPUBLIC OF THE PHILIPPINES",{bold:true,alignment:AlignmentType.CENTER,size:22,after:60});
+add(val("title").toUpperCase(),{bold:true,alignment:AlignmentType.CENTER,size:28,after:120});
+add("COMPLAINANT / PETITIONER: "+val("complainant").replace(/\s+/g," ").trim(),{bold:true,after:60});
+add("Case No. "+(val("caseNumber")||"________________"),{after:40});
+add("For: "+(val("forNature")||val("caseType")||"________________"),{after:220});
 if(val("caseDate"))add("Date: "+val("caseDate"));
 
 /* I. PARTIES */
@@ -2091,6 +2099,9 @@ alert("Word export failed. Please try again. "+error.message);
 
 renderCases();
 renderAll();
+["guideOffice","guideAddress","guideTitle","guideCaseNumber","guideComplainant","guideFor"].forEach(id=>el(id)?.addEventListener("input",syncGuideToCase));
+["officeHeading","officeAddress","title","caseNumber","complainant","forNature"].forEach(id=>el(id)?.addEventListener("input",syncGuideFromCase));
+syncGuideFromCase();
 libraryAuthorities=getLibrary();
 renderLibrary();
 
