@@ -331,7 +331,15 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <h2>9. Issue-Based Argument Builder</h2>
 <p class="small">Enter the six components in your preferred order. The Word output will organize the discussion into a coherent legal sequence. The component labels are drafting fields and will not automatically appear as separate headings.</p>
 <button class="primary" onclick="addIssue()">+ Add New Issue</button>
-<div id="issueList"></div>
+<div id="issueList"></div><div id="pleadingStressTest" class="record">
+<h3>Pleading Quality and Legal Argument Stress-Test</h3>
+<p class="small notice">A rigorous completeness and traceability review of recorded arguments. It tests whether each argument connects the issue, governing rule, elements, facts, evidence, authority, contrary positions and requested finding. It does not decide legal sufficiency, credibility, admissibility or liability.</p>
+<div class="grid"><div><label>Review scope</label><select id="pstScope"><option value="all">All recorded issues</option></select></div><div><label>Review emphasis</label><select id="pstEmphasis"><option value="comprehensive">Comprehensive stress-test</option><option value="proof">Evidence and proof</option><option value="authority">Authority and adverse law</option><option value="rebuttal">Defense and rebuttal</option><option value="relief">Relief and respondent linkage</option></select></div></div>
+<label>Additional challenge / question for the reviewer</label><textarea id="pstChallenge" rows="2" placeholder="e.g. What is the weakest link in this argument? What fact, element or authority could defeat it?"></textarea>
+<div class="actions"><button class="primary" type="button" onclick="runPleadingStressTest()">Run Stress-Test</button><button class="secondary" type="button" onclick="copyPleadingStressTest()">Copy Report</button><button class="secondary" type="button" onclick="savePleadingStressTest()">Save Review</button><button class="secondary" type="button" onclick="exportPleadingStressTest()">Export JSON</button></div>
+<div id="pstSummary" class="notice small">Run the review after completing the issue analysis fields above.</div><div id="pstResults"></div>
+<label>Stress-test report</label><textarea id="pstOutput" rows="14" readonly placeholder="The review report will appear here."></textarea>
+</div>
 </div>
 </section>
 
@@ -1075,6 +1083,7 @@ renderCases();
 
 function renderAll(){
 researchGapIssueList();
+refreshPleadingStressScope();
 renderAIWorkspace();
 renderProjectDetails();
 renderRespondents();
@@ -1780,6 +1789,63 @@ x.argumentFramework=lines.join("\n\n");
 renderIssues();
 const out=el("issueArgumentAudit"+i);if(out)out.textContent="Framework generated. Review, edit the underlying analysis fields, and save the case. This is an outline, not a completed legal argument.";
 }
+function refreshPleadingStressScope(){
+const sel=el("pstScope");if(!sel)return;const old=sel.value;
+sel.innerHTML='<option value="all">All recorded issues</option>'+issues.map((x,i)=>'<option value="'+i+'">'+esc(x.title||("Issue "+(i+1)))+'</option>').join("");
+if(old!=="all"&&issues[Number(old)])sel.value=old;
+}
+function runPleadingStressTest(){
+const scope=val("pstScope")||"all",emphasis=val("pstEmphasis")||"comprehensive",indices=scope==="all"?issues.map((x,i)=>i):[Number(scope)],items=[],global=[];
+if(!issues.length)global.push("No legal issues have been registered. Add and frame the legal questions before stress-testing the pleading.");
+indices.forEach(i=>{
+const x=issues[i];if(!x)return;
+const title=x.title||("Issue "+(i+1)),checks=[
+["Issue is precisely framed",x.title,"State a specific legal question, not merely a conclusion."],
+["Governing law / legal basis identified",x.legalBasis,"Cite the exact statutory or rule provision and its applicable version."],
+["Elements / propositions identified",x.ruleElements,"Break the governing standard into distinct elements or propositions."],
+["Material facts identified",x.briefFacts,"Identify material facts and distinguish allegations, established facts and inferences."],
+["Evidence mapped to elements",x.elementEvidence,"Map each element to identified evidence and annex references."],
+["Supporting annexes linked",(x.annexIds||[]).length,"Link the actual documentary or testimonial support to the issue."],
+["Application explains each element",x.applicationAnalysis||x.argument,"Apply the rule to the facts element by element; explain gaps and competing inferences."],
+["Jurisprudence / authority identified",x.jurisprudence||x.legalBasis,"Identify controlling authority, precise holding and pinpoint citation."],
+["Contrary / adverse authority addressed",x.contraryAuthorities,"Research and address contrary, limiting, modified or distinguishable authority."],
+["Plausible defense considered",x.anticipatedDefense,"Test plausible defenses without attributing them to respondents as actual positions."],
+["Rebuttal supported and responsive",x.rebuttalDraft,"Answer the defense using record facts and verified authority; avoid speculation."],
+["Proof and legal gaps disclosed",x.proofGaps,"Identify missing proof, authentication, custody, notice, duty, causation or other gaps."],
+["Respondent-specific linkage",(x.respondentIds||[]).length,"Connect the alleged act and duty to the particular respondent; avoid collective attribution."],
+["Requested finding / relief is specific",x.requestedFinding||x.conclusion,"Tie the precise finding sought to the applicable standard and supporting proof."],
+["Theory of violation / causation explained",x.theoryOfViolation||x.liabilityChain||x.individualCausation,"Explain the legal theory and individual causal connection, where required."]
+];
+const applicable=checks.filter((c,j)=>emphasis==="comprehensive"||((emphasis==="proof")&&[2,3,4,5,6,11].includes(j))||((emphasis==="authority")&&[1,2,7,8,11].includes(j))||((emphasis==="rebuttal")&&[8,9,10,11].includes(j))||((emphasis==="relief")&&[5,12,13,14].includes(j)));
+const missing=applicable.filter(c=>!c[1]||(Array.isArray(c[1])&&c[1].length===0));
+items.push({issue:title,checks:applicable.map(c=>({label:c[0],present:!!c[1]&&(!Array.isArray(c[1])||c[1].length>0),guidance:c[2]})),gaps:missing.map(c=>c[0])});
+});
+const allAuthorities=masterAuthorityRecords();
+const authorityNames=allAuthorities.map(a=>({title:a.title,number:a.number,source:a.source,repo:a.repo,verification:a.verification||{}}));
+const lines=["PLDA — PLEADING QUALITY AND LEGAL ARGUMENT STRESS-TEST","Case: "+(val("title")||"Not specified"),"Scope: "+(scope==="all"?"All issues":(issues[Number(scope)]?.title||"Selected issue")),"Emphasis: "+emphasis,"Reviewer challenge: "+(val("pstChallenge")||"None stated"),""];
+items.forEach((it,n)=>{
+lines.push("ISSUE "+(n+1)+": "+it.issue);
+it.checks.forEach(c=>lines.push((c.present?"[RECORDED] ":"[GAP] ")+c.label+(c.present?"":" — "+c.guidance)));
+lines.push("Potential gaps: "+(it.gaps.join("; ")||"No missing fields detected by this checklist."));
+const x=issues[indices[n]]||{};
+const query=[x.legalBasis,x.jurisprudence,x.contraryAuthorities].join(" ").toLowerCase();
+const matches=authorityNames.filter(a=>(a.title+" "+a.number).toLowerCase().split(/\W+/).some(w=>w.length>4&&query.includes(w)));
+lines.push("Possible matching saved authority records: "+(matches.map(a=>a.repo+": "+a.title+" ("+a.number+")").join("; ")||"No clear match found by local text comparison. This does not establish absence of authority."));
+lines.push("");
+});
+if(global.length)lines.push("CASE-LEVEL GAPS",...global);
+lines.push("HUMAN REVIEW QUESTIONS","1. What is the strongest fact supporting each required element, and what is the best contrary inference?","2. Is every material allegation attributable to a specific respondent and supported by a traceable source?","3. Does each authority actually support the proposition for which it is cited, and has subsequent treatment been checked?","4. What is the strongest adverse authority or procedural objection, and can it be distinguished honestly?","5. Is the requested relief authorized, proportionate, procedurally available and supported by the evidence?","","LIMITATION","This is a structured completeness and local-record comparison tool. It does not verify citations, read full decisions, determine admissibility, weigh credibility, compute deadlines, or conclude legal sufficiency.");
+const report=lines.join("\n");setVal("pstOutput",report);
+const missingCount=items.reduce((n,x)=>n+x.gaps.length,0),sum=el("pstSummary");if(sum)sum.textContent="Issues reviewed: "+items.length+" · Potential missing components: "+missingCount+". A lower count is not a legal quality score or assurance of success.";
+const host=el("pstResults");if(host)host.innerHTML=items.map((it,i)=>'<div class="record"><strong>'+esc(it.issue)+'</strong><p>'+it.checks.map(c=>(c.present?"✓ ":"⚠ ")+esc(c.label)).join("<br>")+'</p><p class="small">Potential gaps: '+it.gaps.length+'</p></div>').join("")||'<p>No issue results.</p>';
+window.pldaLastStressTest={format:"PLDA_PLEADING_STRESS_TEST",version:1,created:new Date().toISOString(),caseId:currentId,scope,emphasis,challenge:val("pstChallenge"),items,report};
+}
+function copyPleadingStressTest(){if(!window.pldaLastStressTest)runPleadingStressTest();if(typeof copyString==="function")copyString(val("pstOutput"));}
+function savePleadingStressTest(){
+if(!window.pldaLastStressTest)runPleadingStressTest();
+try{const key="plda_pleading_stress_tests_"+(currentId||"unassigned"),a=JSON.parse(localStorage.getItem(key)||"[]");a.push(window.pldaLastStressTest);localStorage.setItem(key,JSON.stringify(a.slice(-50)));alert("Stress-test review saved in this browser for the current case.");}catch(e){alert("Could not save the review. Export JSON instead.");}
+}
+function exportPleadingStressTest(){if(!window.pldaLastStressTest)runPleadingStressTest();downloadBlob(new Blob([JSON.stringify(window.pldaLastStressTest,null,2)],{type:"application/json"}),"PLDA_Pleading_Stress_Test.json");}
 function auditIssueArgument(i){
 const x=issues[i];if(!x)return;
 const checks=[
