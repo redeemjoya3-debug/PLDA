@@ -591,6 +591,31 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 <div class="actions"><button class="primary" type="button" onclick="renderCaseRelationshipMap()">Refresh Relationship Map</button><button class="secondary" type="button" onclick="copyCaseRelationshipMap()">Copy Case Relationship Map</button></div>
 <div id="caseRelationshipSummary"></div><div id="caseRelationshipMap"></div>
+<hr><h3>Pleading Assembly and Document Composer</h3>
+<p class="small notice">Assembles a working draft from information already entered in this case. Source entries are copied as recorded; the Composer does not verify facts, create legal arguments, or determine which formalities apply. Review every section and governing filing rules before use.</p>
+<div class="record">
+<strong>Choose sections to include</strong>
+<div class="grid">
+<label><input type="checkbox" id="cmpCaption" checked onchange="setComposerOption('caption',this.checked)"> Caption and parties</label>
+<label><input type="checkbox" id="cmpBackground" checked onchange="setComposerOption('background',this.checked)"> Background and project details</label>
+<label><input type="checkbox" id="cmpFacts" checked onchange="setComposerOption('facts',this.checked)"> Statement of facts</label>
+<label><input type="checkbox" id="cmpArguments" checked onchange="setComposerOption('arguments',this.checked)"> Issues and arguments</label>
+<label><input type="checkbox" id="cmpAccountability" checked onchange="setComposerOption('accountability',this.checked)"> Respondent accountability</label>
+<label><input type="checkbox" id="cmpPrayer" checked onchange="setComposerOption('prayer',this.checked)"> Prayer</label>
+<label><input type="checkbox" id="cmpVerification" checked onchange="setComposerOption('verification',this.checked)"> Verification placeholders</label>
+<label><input type="checkbox" id="cmpAnnexes" checked onchange="setComposerOption('annexes',this.checked)"> Annex index</label>
+</div>
+</div>
+<div class="actions">
+<button class="primary" type="button" onclick="generateComposerDraft()">Assemble / Refresh Draft</button>
+<button class="secondary" type="button" onclick="copyComposerDraft()">Copy Draft</button>
+<button class="secondary" type="button" onclick="exportComposerWord()">Export Assembled Draft (.docx)</button>
+</div>
+<label>Editable assembled pleading — review and revise before export</label>
+<textarea id="composerDraft" rows="24" oninput="composerDraft=this.value" placeholder="Select the sections to include, then choose Assemble / Refresh Draft."></textarea>
+<p class="small">Refreshing an existing draft requires confirmation because it replaces the text in this editor. Manual edits remain intact until you explicitly refresh. Save the case to retain the draft and section selections.</p>
+<div id="composerStatus" class="small"></div>
+
 <div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
@@ -623,6 +648,8 @@ let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
 let proceduralReview={};
 let contradictionReviews=[];
+let composerDraft="";
+let composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -747,6 +774,8 @@ respondents=[];
 projectDetails=[];
 laws=[];
 auditFindings=[];auditHistory=[];proceduralReview={};contradictionReviews=[];
+composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
+setVal("composerDraft","");
 clearContradictionForm();
 nextAnnexNumber=1;
 clearProceduralReviewFields();
@@ -794,6 +823,8 @@ auditFindings,
 auditHistory,
 proceduralReview,
 contradictionReviews,
+composerDraft:val("composerDraft"),
+composerOptions,
 nextAnnexNumber,
 aiDraft:val("aiReturnedDraft"),
 updated:new Date().toISOString(),
@@ -870,6 +901,9 @@ auditFindings=Array.isArray(d.auditFindings)?d.auditFindings:[];
 auditHistory=Array.isArray(d.auditHistory)?d.auditHistory:[];
 proceduralReview=d.proceduralReview&&typeof d.proceduralReview==="object"?{...d.proceduralReview}:{};
 contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReviews:[];
+composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
+composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
+setVal("composerDraft",composerDraft);
 renderProceduralReview();
 renderContradictions();
 aiDraft=typeof d.aiDraft==="string"?d.aiDraft:"";
@@ -2338,6 +2372,71 @@ out.push("\nRESPONDENTS");
 selectedRespondents.forEach(r=>out.push(r.name+"\nAct: "+(r.act||"Not recorded")+"\nDuty: "+(r.duty||"Not recorded")+"\nFacts linked: "+(r.factIds||[]).map(id=>{const f=facts.find(x=>x.id===id);return f?"¶ "+(facts.indexOf(f)+1):"";}).filter(Boolean).join(", ")+"\nAnnexes linked: "+(r.annexIds||[]).map(id=>{const a=annexes.find(x=>x.id===id);return a?'ANNEX "'+a.label+'"':"";}).filter(Boolean).join(", ")));
 out.push("\nCAUTION: This is a map of recorded relationships, not proof of facts, authenticity, admissibility, legal sufficiency or liability.");
 copyString(out.join("\n"));
+}
+
+
+function setComposerOption(key,checked){composerOptions[key]=!!checked;}
+function composerSection(title,content){return title+"\n\n"+(content&&String(content).trim()?String(content).trim():"[TO BE COMPLETED / REVIEWED]")+"\n\n";}
+function buildComposerText(){
+const p=val("formatProfile")||"ombudsman";
+const titleMap={ombudsman:"COMPLAINT-AFFIDAVIT",administrative:"ADMINISTRATIVE COMPLAINT / POSITION PAPER",memorandum:"LEGAL MEMORANDUM",petition:"PETITION / APPLICATION",affidavit:"AFFIDAVIT",general:"FORMAL PLEADING"};
+let out=[];
+if(composerOptions.caption){
+out.push((val("officeHeading")||"OFFICE / TRIBUNAL").toUpperCase());
+if(val("officeAddress"))out.push(val("officeAddress"));
+out.push("REPUBLIC OF THE PHILIPPINES");
+out.push("COMPLAINANT:\n"+(val("complainant")||"[NAME / CAPACITY / ADDRESS]"));
+respondents.forEach((r,i)=>out.push("-versus-\n"+(r.name||"RESPONDENT "+(i+1))+(r.position?", "+r.position:"")+(r.office?", "+r.office:"")));
+out.push("CASE NO.: "+(val("caseNumber")||"________________")+"\nFOR: "+(val("forNature")||val("caseType")||"________________"));
+out.push((titleMap[p]||"FORMAL PLEADING")+"\n"+(val("title")||""));
+}
+if(composerOptions.background){
+let b=val("background");
+if(projectDetails.length)b+=(b?"\n\n":"")+projectDetails.map(x=>(x.label||"DETAIL")+": "+(x.value||"")).join("\n");
+out.push(composerSection("I. BACKGROUND AND RELEVANT DETAILS",b));
+}
+if(composerOptions.facts){
+let f=facts.length?facts.map((x,i)=>(i+1)+". "+(x.date?"On "+x.date+", ":"")+(x.description||"")+(x.persons?" [Persons/offices: "+x.persons+"]":"")+(x.annexIds?.length?" [Supporting annexes: "+x.annexIds.map(id=>{const a=annexes.find(z=>z.id===id);return a?'ANNEX "'+a.label+'"':"";}).filter(Boolean).join(", ")+"]":"")).join("\n\n"):"";
+if(val("acts"))f+=(f?"\n\n":"")+"Acts or omissions complained of:\n"+val("acts");
+if(val("prejudice"))f+=(f?"\n\n":"")+"Prejudice:\n"+val("prejudice");
+out.push(composerSection("II. STATEMENT OF FACTS",f));
+}
+if(composerOptions.arguments){
+let a=issues.map((x,i)=>"ISSUE "+(i+1)+": "+(x.title||"[ISSUE TO BE STATED]")+"\n\nLEGAL BASIS:\n"+(x.legalBasis||"[TO BE COMPLETED]")+"\n\nFACTUAL CONTEXT:\n"+(x.briefFacts||"[TO BE COMPLETED]")+"\n\nARGUMENT:\n"+(x.argument||"[TO BE COMPLETED]")+"\n\nAPPLICATION OF LAW TO FACTS:\n"+(x.applicationAnalysis||"[TO BE COMPLETED]")+"\n\nJURISPRUDENCE:\n"+(x.jurisprudence||"[VERIFY AUTHORITIES AND PINPOINT CITATIONS]")+"\n\nCONCLUSION:\n"+(x.conclusion||"[TO BE COMPLETED]")+(x.requestedFinding?"\n\nFINDING SOUGHT:\n"+x.requestedFinding:"")+(x.rebuttalDraft?"\n\nANTICIPATORY RESPONSE TO FORESEEABLE DEFENSES:\n"+x.rebuttalDraft+(x.rebuttalAuthorities?"\nAuthorities identified: "+x.rebuttalAuthorities:""):"")).join("\n\n");
+out.push(composerSection("III. ISSUES AND DISCUSSION",a));
+}
+if(composerOptions.accountability){
+let a=respondents.map((r,i)=>"RESPONDENT "+(i+1)+": "+(r.name||"[NAME]")+"\nAlleged act or omission:\n"+(r.act||"[NOT RECORDED]")+"\nSpecific official duty:\n"+(r.duty||"[NOT RECORDED]")+"\nKnowledge / notice:\n"+(r.knowledge||"[NOT RECORDED]")+"\nPersonal participation:\n"+(r.participation||"[NOT RECORDED]")+"\nLegal characterization:\n"+(r.legalCharacterization||"[NOT RECORDED]")+"\nIndividual accountability assessment:\n"+(r.accountabilityAssessment||"[NOT RECORDED]")+"\nRelief or consequence considered:\n"+(r.consequenceSought||"[NOT RECORDED]")).join("\n\n");
+out.push(composerSection("IV. INDIVIDUAL RESPONDENT ACCOUNTABILITY",a));
+}
+if(composerOptions.prayer)out.push(composerSection("V. PRAYER",val("reliefs")));
+if(composerOptions.verification)out.push("VI. VERIFICATION / CERTIFICATION / JURAT\n\n[INSERT ONLY THE VERIFICATION, CERTIFICATION, AND JURAT REQUIRED BY THE GOVERNING RULES. CONFIRM THE APPLICABLE FORM, SIGNATORIES, AND EXECUTION REQUIREMENTS BEFORE FILING.]\n\nIN WITNESS WHEREOF, I have hereunto set my hand this __________ at ______________________, Philippines.\n\n______________________________\nCOMPLAINANT / AFFIANT\n\nSUBSCRIBED AND SWORN to before me this __________ at ______________________, Philippines.\n\nNOTARY PUBLIC\n\n[NOTARIAL DETAILS / COMPETENT EVIDENCE OF IDENTITY]\n\n");
+if(composerOptions.annexes){
+const a=annexes.map(x=>'ANNEX "'+x.label+'" — '+(x.title||"[TITLE]")+(x.date?" | Date: "+x.date:"")+(x.source?" | Source: "+x.source:"")+(x.purposes?.length?"\nEvidentiary purpose(s): "+x.purposes.join("; "):"")).join("\n\n");
+out.push(composerSection("VII. INDEX OF ANNEXES",a));
+}
+out.push("END OF WORKING DRAFT");
+return out.join("\n\n").replace(/\n{3,}/g,"\n\n");
+}
+function generateComposerDraft(){
+if(composerDraft.trim()&&!confirm("Refresh will replace the current text in the Composer editor, including manual edits. Continue?"))return;
+composerDraft=buildComposerText();setVal("composerDraft",composerDraft);
+if(el("composerStatus"))el("composerStatus").textContent="Draft assembled from recorded case materials. Review all text, citations, section order and filing requirements; no legal verification has been performed.";
+}
+function copyComposerDraft(){const t=val("composerDraft");if(!t.trim()){alert("Assemble or enter a draft first.");return;}copyString(t);}
+async function exportComposerWord(){
+const t=val("composerDraft");if(!t.trim()){alert("Assemble or enter a draft first.");return;}
+if(!window.docx){alert("Word export requires an internet connection to load the document library.");return;}
+try{
+const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType}=window.docx;
+const paras=t.split(/\r?\n/).map(line=>{
+const v=line.trim();
+const heading=/^(I{1,3}|IV|V|VI|VII|VIII|IX|X)\.\s|^(ISSUE \d+:|RESPONDENT \d+:|COMPLAINT-AFFIDAVIT|ADMINISTRATIVE COMPLAINT|LEGAL MEMORANDUM|PETITION|AFFIDAVIT|FORMAL PLEADING|END OF WORKING DRAFT)/i.test(v);
+return new Paragraph({children:[new TextRun({text:line||" ",font:"Arial",size:24,bold:heading})],alignment:/^(OFFICE|REPUBLIC OF THE PHILIPPINES|COMPLAINT-AFFIDAVIT|LEGAL MEMORANDUM|PETITION|AFFIDAVIT|FORMAL PLEADING|END OF WORKING DRAFT)/i.test(v)?AlignmentType.CENTER:AlignmentType.JUSTIFIED,heading:heading?HeadingLevel.HEADING_2:undefined,spacing:{after:line?100:40,line:340}});
+});
+const doc=new Document({sections:[{properties:{page:{size:{width:12240,height:18720},margin:{top:1440,right:1440,bottom:1440,left:2160}}},children:paras}]});
+const blob=await Packer.toBlob(doc);downloadBlob(blob,(val("title")||"PLDA_Assembled_Draft").replace(/[^a-z0-9]/gi,"_")+"_Assembled.docx");
+}catch(e){alert("Composer Word export failed: "+e.message);}
 }
 
 function buildCaseFindings(){
