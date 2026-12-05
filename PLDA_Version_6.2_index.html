@@ -85,6 +85,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <button class="tab" onclick="showTab('facts',this)">Facts</button>
 <button class="tab" onclick="showTab('annexes',this)">Annexes</button>
 <button class="tab" onclick="showTab('issues',this)">Arguments</button>
+<button class="tab" onclick="showTab('theory',this)">Case Theory / Liability</button>
 <button class="tab" onclick="showTab('ai',this)">AI Assistant</button>
 <button class="tab" onclick="showTab('writing',this)">Writing Assistant</button>
 <button class="tab" onclick="showTab('reedit',this)">Document Re-Editing</button>
@@ -335,6 +336,28 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 </section>
 
+<section id="theory" class="panel">
+<div class="card">
+<h2>Case Theory and Theory of Liability Builder</h2>
+<p class="notice"><strong>Purpose:</strong> Connect the factual narrative to documentary or testimonial proof, the exact legal elements, each respondent’s individual conduct, the proposed theory of liability, and the relief sought. This is an analytical worksheet, not a finding that an allegation is true or that liability is established.</p>
+<div class="warning">Do not treat an allegation, inference, official position, or the mere existence of a document as proof of every legal element. Identify the source, its limitations, contrary evidence, and any missing proof.</div>
+<label>1. Core case theory / concise theory of the case</label><textarea id="ctCore" rows="4" placeholder="State the central factual and legal proposition in a concise, neutral form. Distinguish established facts from allegations and inferences."></textarea>
+<label>2. Material facts forming the theory</label><div id="ctFacts" class="grid"></div>
+<label>3. Supporting evidence / annexes</label><div id="ctAnnexes" class="grid"></div>
+<label>4. Governing legal elements / requisites</label><textarea id="ctElements" rows="5" placeholder="List each element separately. Identify the exact statute, rule, provision or controlling doctrine."></textarea>
+<label>5. Respondent-specific acts, omissions and participation</label><div id="ctRespondents" class="grid"></div>
+<label>6. Respondent-to-element analysis</label><textarea id="ctApplication" rows="5" placeholder="For each respondent, explain which personal act or omission relates to each legal element, the supporting evidence, and what remains unproven."></textarea>
+<label>7. Proposed theory of liability / legal characterization</label><textarea id="ctLiability" rows="4" placeholder="Identify the potential offense, cause of action, administrative liability or other legal consequence. Explain the required standard and avoid conclusions unsupported by the record."></textarea>
+<label>8. Foreseeable defenses, contrary evidence and alternative explanations</label><textarea id="ctDefenses" rows="4" placeholder="Identify plausible defenses, contrary records, jurisdictional or procedural issues, exceptions and evidentiary weaknesses."></textarea>
+<label>9. Causation, prejudice or consequence (where legally relevant)</label><textarea id="ctCausation" rows="3" placeholder="Explain the causal connection and legally cognizable prejudice or consequence, if required by the applicable cause or offense."></textarea>
+<label>10. Reliefs / findings sought and their legal basis</label><textarea id="ctReliefs" rows="3" placeholder="Tie each requested relief to a specific legal basis and the facts/evidence supporting it."></textarea>
+<label>11. Evidentiary gaps and further investigation required</label><textarea id="ctGaps" rows="4" placeholder="List missing records, certifications, witnesses, proof of duty, notice, receipt, authority, participation, intent, causation or other required matters."></textarea>
+<div class="actions"><button type="button" class="primary" onclick="buildCaseTheory()">Generate Case Theory Outline</button><button type="button" class="secondary" onclick="auditCaseTheory()">Check Theory Coverage</button><button type="button" class="secondary" onclick="copyCaseTheory()">Copy Case Theory</button></div>
+<label>Generated case theory outline</label><textarea id="ctDraft" rows="14" readonly placeholder="Complete the analysis fields, then generate the outline."></textarea>
+<div id="ctAudit" class="small" aria-live="polite"></div>
+<p class="small">The generated outline is a drafting aid. Verify the governing law, legal elements, evidentiary rules, burden and standard of proof, and procedural requirements before adopting the theory in a pleading.</p>
+</div>
+</section>
 
 <!-- FREE AI-ASSISTED DRAFTING -->
 <section id="ai" class="panel">
@@ -578,6 +601,7 @@ let aiDraft="";
 const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
+let caseTheory={core:"",factIds:[],annexIds:[],elements:"",respondentIds:[],application:"",liability:"",defenses:"",causation:"",reliefs:"",gaps:"",draft:""};
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -702,6 +726,7 @@ respondents=[];
 projectDetails=[];
 laws=[];
 auditFindings=[];auditHistory=[];
+caseTheory={core:"",factIds:[],annexIds:[],elements:"",respondentIds:[],application:"",liability:"",defenses:"",causation:"",reliefs:"",gaps:"",draft:""};
 nextAnnexNumber=1;
 aiDraft="";
 setVal("aiPrompt","");
@@ -742,6 +767,7 @@ facts,
 respondents,
 projectDetails,
 laws,
+caseTheory,
 auditFindings,
 auditHistory,
 nextAnnexNumber,
@@ -816,6 +842,7 @@ projectDetails=[];
 }
 
 laws=Array.isArray(d.laws)?d.laws:[];
+caseTheory={...caseTheory,...(d.caseTheory||{}),factIds:d.caseTheory?.factIds||[],annexIds:d.caseTheory?.annexIds||[],respondentIds:d.caseTheory?.respondentIds||[]};
 auditFindings=Array.isArray(d.auditFindings)?d.auditFindings:[];
 auditHistory=Array.isArray(d.auditHistory)?d.auditHistory:[];
 aiDraft=typeof d.aiDraft==="string"?d.aiDraft:"";
@@ -896,6 +923,7 @@ renderRespondents();
 renderFacts();
 renderAnnexes();
 renderIssues();
+renderCaseTheory();
 renderLaws();
 }
 
@@ -1905,6 +1933,27 @@ source:val("lawSource")
 ["lawTitle","lawDetail","lawPrinciple","lawApplication","lawSource"].forEach(x=>setVal(x,""));
 
 renderLaws();
+}
+
+function renderCaseTheory(){
+const t=caseTheory;
+const bind=(id,key)=>{const e=el(id);if(e){e.value=t[key]||"";e.oninput=()=>{t[key]=e.value;};}};
+[["ctCore","core"],["ctElements","elements"],["ctApplication","application"],["ctLiability","liability"],["ctDefenses","defenses"],["ctCausation","causation"],["ctReliefs","reliefs"],["ctGaps","gaps"],["ctDraft","draft"]].forEach(x=>bind(x[0],x[1]));
+const checks=(id,items,key,label)=>{const box=el(id);if(!box)return;const chosen=t[key]||[];box.innerHTML=items.length?items.map((x)=>`<label class="purpose"><input type="checkbox" value="${esc(x.id)}" ${chosen.includes(x.id)?"checked":""}>${esc(label(x))}</label>`).join(""):
+"<p class=\"small\">No registered records available. Add the relevant records in their respective tabs first.</p>";box.querySelectorAll("input").forEach(c=>c.addEventListener("change",()=>{t[key]=[...box.querySelectorAll("input:checked")].map(x=>x.value);}));};
+checks("ctFacts",facts,"factIds",(x)=>{const n=facts.indexOf(x)+1;return "¶ "+n+" — "+(x.description||"Undescribed fact");});
+checks("ctAnnexes",annexes,"annexIds",(x)=>"ANNEX "+x.label+" — "+(x.title||"Untitled document"));
+checks("ctRespondents",respondents,"respondentIds",(x)=>x.name+(x.position?" — "+x.position:""));
+}
+function caseTheoryText(){
+const t=caseTheory;const selected=(arr,ids,fn)=>ids.map(id=>arr.find(x=>x.id===id)).filter(Boolean).map(fn);
+const parts=["CASE THEORY / THEORY OF LIABILITY", "CORE THEORY:\\n"+(t.core||"Not supplied"),"MATERIAL FACTS:\\n"+(selected(facts,t.factIds,(x)=>"¶ "+(facts.indexOf(x)+1)+" — "+x.description).join("\\n")||"None selected"),"SUPPORTING EVIDENCE:\\n"+(selected(annexes,t.annexIds,(x)=>"ANNEX "+x.label+" — "+x.title).join("\\n")||"None selected"),"GOVERNING LEGAL ELEMENTS:\\n"+(t.elements||"Not supplied"),"RESPONDENTS:\\n"+(selected(respondents,t.respondentIds,(x)=>x.name+" — "+(x.act||"No specific act entered")+"; duty: "+(x.duty||"Not supplied")).join("\\n")||"None selected"),"RESPONDENT-TO-ELEMENT APPLICATION:\\n"+(t.application||"Not supplied"),"PROPOSED THEORY OF LIABILITY:\\n"+(t.liability||"Not supplied"),"DEFENSES / CONTRARY EVIDENCE:\\n"+(t.defenses||"Not supplied"),"CAUSATION / PREJUDICE:\\n"+(t.causation||"Not supplied"),"RELIEFS / FINDINGS SOUGHT:\\n"+(t.reliefs||"Not supplied"),"EVIDENTIARY GAPS / FURTHER INVESTIGATION:\\n"+(t.gaps||"Not supplied")];return parts.join("\\n\\n");
+}
+function buildCaseTheory(){caseTheory.draft=caseTheoryText();if(el("ctDraft"))el("ctDraft").value=caseTheory.draft;}
+function copyCaseTheory(){buildCaseTheory();copyString(caseTheory.draft);}
+function auditCaseTheory(){
+const t=caseTheory;const checks=[["Core case theory stated",!!t.core.trim()],["Material facts linked",t.factIds.length>0],["Supporting annexes linked",t.annexIds.length>0],["Legal elements identified",!!t.elements.trim()],["Respondents selected",t.respondentIds.length>0],["Respondent-to-element application explained",!!t.application.trim()],["Potential liability characterized",!!t.liability.trim()],["Defenses / contrary evidence considered",!!t.defenses.trim()],["Causation / prejudice addressed or explained as inapplicable",!!t.causation.trim()],["Reliefs tied to legal basis",!!t.reliefs.trim()],["Evidentiary gaps identified",!!t.gaps.trim()]];
+const box=el("ctAudit");if(!box)return;box.innerHTML="<strong>Case theory coverage: "+checks.filter(x=>x[1]).length+"/"+checks.length+" areas addressed</strong><ul>"+checks.map(x=>"<li>"+(x[1]?"✓ ":"⚠ ")+esc(x[0])+(x[1]?"":" — incomplete")+"</li>").join("")+"</ul><p>This is a completeness checklist only. It does not determine whether any element is legally applicable or proved.</p>";
 }
 
 function renderLaws(){
