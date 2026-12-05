@@ -1957,6 +1957,88 @@ synthParagraphs=[];setVal("synthTitle","");if(el("synthUpload"))el("synthUpload"
 el("synthReview").innerHTML="";el("synthStatus").textContent="Workspace cleared. Approved items remain in the case.";
 }
 
+/* UNIFIED CASE INTELLIGENCE & PROGRESSIVE AUDITOR */
+function buildCaseFindings(){
+const out=[];
+function add(key,phase,severity,title,observation,reason,suggestion){out.push({key,phase,severity,title,observation,reason,suggestion});}
+if(!val("title").trim())add("case-title","Record completeness","Critical","Case title is missing","No case title is recorded.","The case identity is needed to organize the working record.","Enter the case title in Case Details.");
+if(!val("complainant").trim())add("complainant","Record completeness","Major","Complainant details are incomplete","No complainant name is recorded.","The pleading should identify the person bringing the action and the capacity in which the person proceeds.","Complete the complainant field and verify required particulars.");
+if(!facts.length&&!val("background").trim())add("facts-empty","Record completeness","Critical","No material facts are recorded","The chronology is empty and no general background has been entered.","Arguments cannot be tested against an organized factual record.","Enter material events separately, with dates and persons or offices involved where known.");
+if(!respondents.length&&!val("agency").trim())add("respondents-empty","Accountability","Major","No respondent or responsible office is identified","The respondent registry is empty and no relevant agency is named.","Individual accountability requires identification of the person or office whose conduct is examined.","Identify each potential respondent and verify position, office and period of responsibility.");
+if(!issues.length)add("issues-empty","Legal analysis","Major","No legal issue or argument is recorded","The issue-based argument builder contains no issues.","The legal theory cannot be assessed until questions and grounds are stated.","Create a separate issue for each distinct legal question or alleged violation.");
+if(!laws.length)add("authorities-empty","Legal analysis","Major","No case-specific legal authority is recorded","The case Legal Repository is empty.","Legal propositions should be supported by applicable statutes, rules and verified jurisprudence.","Add exact provisions and authorities, with source and pinpoint references.");
+facts.forEach((f,i)=>{
+if(!String(f.description||"").trim())add("fact-empty-"+f.id,"Record completeness","Major","A chronology entry has no description","Chronology entry "+(i+1)+" is blank.","An empty entry does not communicate a material event.","Complete or remove the empty chronology entry.");
+if(!String(f.date||"").trim())add("fact-date-"+f.id,"Chronology","Moderate","A chronology entry has no event date","Chronology entry "+(i+1)+" has no event date.","Dates may be important to sequence and limitation analysis, though not every event has a known exact date.","Add the date if supported, or note that it is approximate or presently unknown.");
+if(!(f.annexIds||[]).length)add("fact-evidence-"+f.id,"Evidence linkage","Moderate","No annex is linked to a material fact","Chronology entry "+(i+1)+" has no linked annex.","This may indicate an evidentiary gap, although facts may be supported by testimony or other evidence.","Identify available support or record why documentary support is unavailable.");
+});
+respondents.forEach((r,i)=>{
+if(!String(r.act||"").trim())add("respondent-act-"+r.id,"Accountability","Major","Respondent's specific act or omission is not stated","Respondent "+(i+1)+" ("+(r.name||"unnamed")+") has no specific conduct recorded.","A reference to office or position alone does not particularize individual participation.","Describe the specific act, omission, decision or participation attributed to this respondent.");
+if(!String(r.duty||"").trim())add("respondent-duty-"+r.id,"Accountability","Major","Respondent's relevant official duty is not identified","No corresponding duty or responsibility is recorded for respondent "+(i+1)+".","The alleged conduct should be examined against the duty applicable to the respondent.","Identify the source and scope of the duty and verify the respondent's authority and period of responsibility.");
+if(!(r.factIds||[]).length)add("respondent-facts-"+r.id,"Accountability","Moderate","No chronology entries are linked to this respondent","Respondent "+(i+1)+" has no linked factual events.","The connection between respondent and alleged conduct may be difficult to follow.","Link relevant factual events after confirming that they concern this respondent.");
+});
+annexes.forEach(a=>{
+const linked=facts.some(f=>(f.annexIds||[]).includes(a.id))||issues.some(x=>(x.annexIds||[]).includes(a.id))||respondents.some(r=>(r.annexIds||[]).includes(a.id));
+if(!linked)add("annex-unlinked-"+a.id,"Evidence linkage","Moderate","An annex is not linked to a fact, respondent or argument","Annex "+(a.label||"unlabelled")+" ("+(a.title||"untitled")+") is not linked elsewhere.","An annex without a clear evidentiary purpose may be unnecessary or its relevance may not yet be explained.","Link it to the material fact, respondent or issue it supports, or explain its separate purpose.");
+if(!(a.purposes||[]).length&&!String(a.purpose||"").trim())add("annex-purpose-"+a.id,"Evidence linkage","Moderate","An annex has no stated evidentiary purpose","No purpose is recorded for "+(a.label||"this annex")+".","A document's presence alone does not explain what proposition it is offered to establish.","State a precise purpose based on the document's actual contents.");
+});
+issues.forEach((x,i)=>{
+if(!String(x.title||"").trim())add("issue-title-"+x.id,"Legal analysis","Major","An argument has no defined legal issue","Issue entry "+(i+1)+" has no question or issue title.","A defined issue helps focus the argument and identify the legal elements to be tested.","State the legal question in neutral and precise form.");
+if(!String(x.argument||"").trim())add("issue-argument-"+x.id,"Legal analysis","Major","The argument is not developed","Issue "+(i+1)+" has no substantive argument.","A title and citation alone do not explain how the law applies to the facts.","Develop the proposition, governing rule, application to supported facts and conclusion.");
+if(!String(x.legalBasis||"").trim()&&!String(x.jurisprudence||"").trim())add("issue-law-"+x.id,"Legal analysis","Major","No legal basis or jurisprudence is recorded for an issue","Issue "+(i+1)+" has no recorded legal basis or jurisprudence.","The legal proposition needs an identifiable legal source before it can be evaluated.","Research and record the applicable statute, rule or jurisprudence; verify current status and pinpoint.");
+if(!(x.annexIds||[]).length)add("issue-annex-"+x.id,"Evidence linkage","Moderate","No annex is linked to an argument","Issue "+(i+1)+" has no linked annex.","The argument may rely on facts or evidence elsewhere, but the record link is not explicit.","Link relevant annexes where documentary support exists; not every legal issue necessarily requires an annex.");
+if(!String(x.anticipatedDefense||"").trim())add("rebuttal-defense-"+x.id,"Adversarial testing","Moderate","No foreseeable defense has been considered","Issue "+(i+1)+" has no recorded hypothetical respondent defense.","Testing the argument against a plausible opposing position can reveal weaknesses.","Consider a plausible defense grounded in the record and existing law; do not attribute it to respondent unless raised.");
+if(!String(x.rebuttalDraft||"").trim())add("rebuttal-draft-"+x.id,"Adversarial testing","Moderate","No anticipatory rebuttal is recorded","Issue "+(i+1)+" has no anticipatory response.","A foreseeable defense may remain unanswered in the principal argument.","Consider whether a concise response belongs in the original argument, supported by facts and verified authority.");
+if(!String(x.rebuttalAssessment||"").trim())add("rebuttal-weakness-"+x.id,"Adversarial testing","Minor","No neutral weakness assessment is recorded","Issue "+(i+1)+" has no note identifying unresolved weaknesses or contrary authority.","A candid assessment can prevent overstatement and direct further research.","Record factual gaps, adverse authority, evidentiary objections or explain why none has yet been identified.");
+});
+if(!val("reliefs").trim())add("reliefs-empty","Relief and procedure","Major","No prayer or reliefs are recorded","The reliefs field is blank.","The requested action or remedy should be clear and consistent with the forum's authority.","State each specific relief and verify that the chosen forum may grant it.");
+return out;
+}
+function runCaseIntelligence(){
+const generated=buildCaseFindings(),old={};
+auditFindings.forEach(f=>old[f.key]=f);
+auditFindings=generated.map(g=>{const p=old[g.key]||{};return Object.assign({},g,{id:p.id||uid(),status:p.status||"Open",assessment:p.assessment||"Not yet assessed",notes:p.notes||"",firstSeen:p.firstSeen||new Date().toISOString(),updated:new Date().toISOString()});});
+const snap={id:uid(),date:new Date().toISOString(),findingCount:generated.length,critical:generated.filter(f=>f.severity==="Critical").length,major:generated.filter(f=>f.severity==="Major").length,moderate:generated.filter(f=>f.severity==="Moderate").length};
+auditHistory.push(snap);if(auditHistory.length>30)auditHistory=auditHistory.slice(-30);
+renderCaseIntelligence();el("saveStatus").textContent="Case review completed. Save the case to retain findings and review history.";
+}
+function updateAuditFinding(i,field,value){const f=auditFindings[i];if(!f||["status","assessment","notes"].indexOf(field)<0)return;f[field]=value;f.updated=new Date().toISOString();}
+function renderCaseIntelligence(){
+const summary=el("intelligenceSummary"),box=el("intelligenceFindings"),hist=el("intelligenceHistory");if(!summary||!box||!hist)return;
+const levels=["Critical","Major","Moderate","Minor"];
+summary.innerHTML='<div class="grid">'+levels.map(level=>'<div class="record"><strong>'+level+'</strong><h3>'+auditFindings.filter(f=>f.severity===level&&f.status!=="Resolved").length+'</h3><span class="small">Unresolved finding(s)</span></div>').join("")+'</div><p class="small">Total findings in latest review: '+auditFindings.length+'. Resolved findings remain in the case record for review history.</p>';
+const phases=[];auditFindings.forEach(f=>{if(phases.indexOf(f.phase)<0)phases.push(f.phase);});
+let html="";
+phases.forEach(phase=>{
+html+='<h3>'+esc(phase)+'</h3>';
+auditFindings.forEach((f,i)=>{
+if(f.phase!==phase)return;
+html+='<div class="record"><div class="toolbar"><strong>'+esc(f.title)+'</strong><span class="small">'+esc(f.severity)+' · '+esc(f.status)+'</span></div>';
+html+='<p><strong>Observation:</strong> '+esc(f.observation)+'</p><p><strong>Why it matters:</strong> '+esc(f.reason)+'</p><p><strong>Suggested next step:</strong> '+esc(f.suggestion)+'</p>';
+html+='<label>Finding status</label><select onchange="updateAuditFinding('+i+',&quot;status&quot;,this.value)">';
+["Open","In progress","Resolved","Not applicable"].forEach(v=>html+='<option value="'+v+'" '+(f.status===v?"selected":"")+'>'+v+'</option>');
+html+='</select><label>Human assessment</label><select onchange="updateAuditFinding('+i+',&quot;assessment&quot;,this.value)">';
+["Not yet assessed","Accepted","Partly accepted","Rejected","Requires research"].forEach(v=>html+='<option value="'+v+'" '+(f.assessment===v?"selected":"")+'>'+v+'</option>');
+html+='</select><label>Human notes / reason for assessment</label><textarea rows="2" onchange="updateAuditFinding('+i+',&quot;notes&quot;,this.value)">'+esc(f.notes||"")+'</textarea></div>';
+});
+});
+box.innerHTML=html||'<p class="small">No review has been run yet. Select Run / Update Case Review to begin.</p>';
+hist.innerHTML='<h3>Progressive Review History</h3>';
+auditHistory.slice().reverse().forEach(h=>{hist.innerHTML+='<p class="small">'+esc(new Date(h.date).toLocaleString())+' — '+h.findingCount+' finding(s); Critical: '+h.critical+', Major: '+h.major+', Moderate: '+h.moderate+'.</p>';});
+}
+async function exportCaseAssessmentReport(){
+if(!auditHistory.length){alert("Run the Case Intelligence review first.");return;}
+if(!window.docx){alert("Word report generation requires an internet connection to load the document library.");return;}
+const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType}=window.docx,children=[];
+function para(t,bold){children.push(new Paragraph({children:[new TextRun({text:String(t||""),bold:!!bold,font:"Arial",size:22})],spacing:{after:120,line:320},alignment:AlignmentType.JUSTIFIED}));}
+para("PHILIPPINE LEGAL DRAFTING ASSISTANT",true);para("CASE ASSESSMENT REPORT",true);para("Case: "+(val("title")||"Untitled case"),true);para("Generated: "+new Date().toLocaleString());para("This is a rule-based drafting and record-management review. It is not a legal opinion, finding of liability, or verification of evidence or authorities.");
+auditFindings.forEach((f,i)=>{children.push(new Paragraph({text:f.phase,heading:HeadingLevel.HEADING_2}));para((i+1)+". ["+f.severity+"] "+f.title,true);para("Observation: "+f.observation);para("Why it matters: "+f.reason);para("Suggested next step: "+f.suggestion);para("Status: "+f.status+" | Human assessment: "+f.assessment);if(f.notes)para("Human notes: "+f.notes);});
+children.push(new Paragraph({text:"REVIEW HISTORY",heading:HeadingLevel.HEADING_2}));
+auditHistory.forEach((h,i)=>para((i+1)+". "+new Date(h.date).toLocaleString()+" — "+h.findingCount+" finding(s); Critical "+h.critical+", Major "+h.major+", Moderate "+h.moderate+"."));
+para("Important limitation: This report does not independently verify factual truth, authenticity, admissibility, legal authority currency, jurisdiction, limitation periods, service, receipt or procedural compliance. Each finding requires human review.");
+try{const doc=new Document({sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:children}]});const blob=await Packer.toBlob(doc);downloadBlob(blob,(val("title")||"PLDA_Case").replace(/[^a-z0-9_-]/gi,"_")+"_CASE_ASSESSMENT.docx");}catch(e){alert("Could not generate report: "+e.message);}
+}
+
 /* FINAL AUDIT */
 
 function runAudit(){
