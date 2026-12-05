@@ -355,6 +355,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div id="uerResults"></div>
 <label>Source traceability report</label><textarea id="uerOutput" rows="10" readonly></textarea>
 </div>
+<div id="masterEvidenceTraceability" class="record"><h3>Master Evidence-to-Argument Traceability Matrix</h3><p class="small notice">Trace each proposition from its source through material fact, legal element, respondent, argument and requested finding. Missing links are review prompts, not proof that evidence is absent.</p><div class="grid two"><div><label>Source annex</label><select id="metAnnex"></select></div><div><label>Material fact</label><select id="metFact"></select></div><div><label>Legal issue</label><select id="metIssue"></select></div><div><label>Respondent</label><select id="metRespondent"></select></div></div><label>Exact page / paragraph reference</label><input id="metReference"><label>Exact passage or proposition</label><textarea id="metPassage" rows="3"></textarea><label>Specific legal element</label><textarea id="metElement" rows="2"></textarea><label>How evidence supports the element and argument</label><textarea id="metAnalysis" rows="3"></textarea><label>Contrary evidence / limitation</label><textarea id="metContrary" rows="2"></textarea><label>Human assessment</label><select id="metAssessment"><option>Not assessed</option><option>Potentially supportive — verify</option><option>Partly supportive</option><option>Contrary / adverse</option><option>Insufficient / gap</option><option>Requires further research</option></select><div class="actions"><button type="button" class="primary" onclick="addEvidenceTrace()">Add Traceability Record</button><button type="button" class="secondary" onclick="clearEvidenceTraceForm()">Clear Form</button><button type="button" class="secondary" onclick="runEvidenceTraceAudit()">Run Traceability Audit</button><button type="button" class="secondary" onclick="copyEvidenceTraceReport()">Copy Report</button><button type="button" class="secondary" onclick="exportEvidenceTraceReport()">Export JSON</button></div><div id="evidenceTraceAudit" class="record"></div><div id="evidenceTraceRecords"></div><label>Consolidated traceability report</label><textarea id="evidenceTraceOutput" rows="14" readonly></textarea></div>
 <div id="credibilityAnalyzer" class="record"><h3>Evidence and Testimonial Credibility Analyzer — Consolidated Review</h3><p class="small notice">Consolidates the annex-level assessments below. It does not assign credibility scores or decide whether a witness is truthful. Distinguish firsthand knowledge, hearsay, perception, memory, consistency, interest, corroboration and documentary authenticity.</p><div class="actions"><button type="button" class="primary" onclick="runEvidenceCredibilityReview()">Run Consolidated Review</button><button type="button" class="secondary" onclick="copyEvidenceCredibilityReview()">Copy Review</button><button type="button" class="secondary" onclick="exportEvidenceCredibilityReview()">Export JSON</button></div><div id="credibilitySummary" class="notice small">Complete the annex-level evidence and testimonial fields, then run the consolidated review.</div><div id="credibilityResults"></div><label>Consolidated evidence / testimonial review report</label><textarea id="credibilityOutput" rows="12" readonly></textarea></div>
 <hr>
 <h3>Register New Annex</h3>
@@ -838,7 +839,8 @@ let chronologyReviews=[];
 let causationReviews=[];
 let witnessReviews=[];
 let analyzerPdfDocuments={};
-let documentComparisons=[];
+let documentComparisons=[];evidenceTraceRecords=[];
+let evidenceTraceRecords=[];
 let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
@@ -1029,6 +1031,7 @@ causationReviews,
 witnessReviews,
 analyzerPdfDocuments,
 documentComparisons,
+evidenceTraceRecords,
 composerDraft:val("composerDraft"),
 composerOptions,
 draftVersions,
@@ -1115,6 +1118,7 @@ causationReviews=Array.isArray(d.causationReviews)?d.causationReviews:[];
 witnessReviews=Array.isArray(d.witnessReviews)?d.witnessReviews:[];
 analyzerPdfDocuments=d.analyzerPdfDocuments&&typeof d.analyzerPdfDocuments==="object"?d.analyzerPdfDocuments:{};
 documentComparisons=Array.isArray(d.documentComparisons)?d.documentComparisons:[];
+evidenceTraceRecords=Array.isArray(d.evidenceTraceRecords)?d.evidenceTraceRecords:[];
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
@@ -1358,12 +1362,48 @@ function copyUnifiedEvidenceRecord(i){const r=(window.pldaUnifiedEvidenceResults
 function copyUnifiedEvidenceRepository(){if(!el("uerOutput"))return;copyString(el("uerOutput").value||"");}
 function exportUnifiedEvidenceRepository(){const data={created:new Date().toISOString(),caseId:currentId,caseTitle:val("title"),records:buildUnifiedEvidenceIndex()};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"PLDA_Unified_Evidence_Repository.json");}
 
+
+function renderEvidenceTraceability(){
+const sets=[
+["metAnnex",annexes.map((x,i)=>({id:x.id,label:'ANNEX "'+x.label+'" — '+x.title})),"Select source annex"],
+["metFact",facts.map((x,i)=>({id:x.id,label:"Fact "+(i+1)+" — "+(x.description||"").slice(0,100)})),"Select material fact"],
+["metIssue",issues.map((x,i)=>({id:x.id,label:"Issue "+(i+1)+" — "+(x.title||"Untitled")})),"Select legal issue"],
+["metRespondent",respondents.map((x,i)=>({id:x.id,label:"Respondent "+(i+1)+" — "+x.name})),"Select respondent"]
+];
+sets.forEach(([id,items,placeholder])=>{const e=el(id);if(!e)return;const old=e.value;e.innerHTML='<option value="">'+placeholder+'</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join("");if(items.some(x=>x.id===old))e.value=old;});
+el("evidenceTraceRecords").innerHTML=evidenceTraceRecords.map((r,i)=>'<div class="record"><strong>Trace '+(i+1)+' — '+esc(r.annexTitle||"No annex")+'</strong><p class="small">Fact: '+esc(r.factTitle||"Not linked")+' · Issue: '+esc(r.issueTitle||"Not linked")+' · Respondent: '+esc(r.respondentName||"Not linked")+'</p><p>Reference: '+esc(r.reference||"Not stated")+'</p><p>Passage: '+esc(r.passage||"Not stated")+'</p><p>Legal element: '+esc(r.element||"Not stated")+'</p><p>Application: '+esc(r.analysis||"Not stated")+'</p><p>Contrary material: '+esc(r.contrary||"None recorded")+'</p><p class="small">Assessment: '+esc(r.assessment)+'</p><button type="button" class="secondary" onclick="editEvidenceTrace('+i+')">Edit</button> <button type="button" class="danger" onclick="removeEvidenceTrace('+i+')">Remove</button></div>').join("")||'<p class="small">No traceability records entered.</p>';
+}
+function addEvidenceTrace(){
+const a=annexes.find(x=>x.id===val("metAnnex")),f=facts.find(x=>x.id===val("metFact")),q=issues.find(x=>x.id===val("metIssue")),r=respondents.find(x=>x.id===val("metRespondent"));
+if(!a&&!f&&!q){alert("Select at least a source annex, fact or legal issue.");return;}
+if(!val("metPassage").trim()&&!val("metElement").trim()){alert("Enter a passage/proposition or legal element.");return;}
+evidenceTraceRecords.push({id:uid(),annexId:a?.id||"",annexTitle:a?(a.label+" — "+a.title):"",factId:f?.id||"",factTitle:f?f.description:"",issueId:q?.id||"",issueTitle:q?q.title:"",respondentId:r?.id||"",respondentName:r?r.name:"",reference:val("metReference"),passage:val("metPassage"),element:val("metElement"),analysis:val("metAnalysis"),contrary:val("metContrary"),assessment:val("metAssessment"),created:new Date().toISOString()});
+clearEvidenceTraceForm();renderEvidenceTraceability();
+}
+function clearEvidenceTraceForm(){["metAnnex","metFact","metIssue","metRespondent","metReference","metPassage","metElement","metAnalysis","metContrary"].forEach(id=>setVal(id,""));setVal("metAssessment","Not assessed");}
+function editEvidenceTrace(i){const r=evidenceTraceRecords[i];if(!r)return;const fields=[["reference","Source reference"],["passage","Passage / proposition"],["element","Legal element"],["analysis","Application"],["contrary","Contrary material"]];for(const pair of fields){const v=prompt("Edit "+pair[1]+":",r[pair[0]]||"");if(v===null)return;r[pair[0]]=v;}const a=prompt("Human assessment:",r.assessment||"Not assessed");if(a!==null)r.assessment=a;renderEvidenceTraceability();}
+function removeEvidenceTrace(i){if(!confirm("Remove this traceability record?"))return;evidenceTraceRecords.splice(i,1);renderEvidenceTraceability();}
+function buildEvidenceTraceAudit(){
+const has=(key)=>new Set(evidenceTraceRecords.map(x=>x[key]).filter(Boolean));
+const ua=annexes.filter(x=>!has("annexId").has(x.id)),uf=facts.filter(x=>!has("factId").has(x.id)),uii=issues.filter(x=>!has("issueId").has(x.id)),ur=respondents.filter(x=>!has("respondentId").has(x.id));
+const weak=evidenceTraceRecords.filter(x=>!x.reference||!x.passage||!x.element||!x.analysis||x.assessment==="Not assessed"||x.assessment==="Insufficient / gap"||x.assessment==="Requires further research");
+const noElements=issues.filter(x=>!(x.ruleElements||"").trim()),noProof=issues.filter(x=>!(x.elementEvidence||"").trim()),noArgument=issues.filter(x=>!((x.argument||"").trim()||(x.applicationAnalysis||"").trim()||(x.argumentFramework||"").trim()));
+const lines=["MASTER EVIDENCE-TO-ARGUMENT TRACEABILITY AUDIT","Traceability records: "+evidenceTraceRecords.length,"","UNLINKED FROM EXPLICIT TRACE RECORDS","Annexes: "+(ua.map(x=>x.label+" — "+x.title).join("; ")||"None"),"Facts: "+(uf.map(x=>"Fact "+(facts.indexOf(x)+1)).join("; ")||"None"),"Issues: "+(uii.map(x=>x.title||"Untitled issue").join("; ")||"None"),"Respondents: "+(ur.map(x=>x.name).join("; ")||"None"),"","ISSUE-LEVEL GAPS","Issues without stated legal elements: "+(noElements.map(x=>x.title||"Untitled").join("; ")||"None"),"Issues without recorded element evidence: "+(noProof.map(x=>x.title||"Untitled").join("; ")||"None"),"Issues without developed argument/application: "+(noArgument.map(x=>x.title||"Untitled").join("; ")||"None"),"","Trace records needing review: "+weak.length];
+weak.forEach(x=>lines.push("- "+(x.annexTitle||"No annex")+" → "+(x.issueTitle||"No issue")+" | Ref: "+(x.reference||"missing")+" | "+x.assessment));
+lines.push("","LIMITATION: Unlinked means no explicit entry in this matrix, not that evidence or a relationship is absent. This audit does not determine admissibility, weight, legal sufficiency, liability or truth. Verify passages, legal elements, respondent-specific proof and contrary material.");
+return {lines,ua,uf,uii,ur,weak,noElements,noProof,noArgument};
+}
+function runEvidenceTraceAudit(){const a=buildEvidenceTraceAudit();el("evidenceTraceAudit").innerHTML="<strong>Traceability review — "+evidenceTraceRecords.length+" record(s)</strong><p>Unlinked annexes: "+a.ua.length+" · Facts: "+a.uf.length+" · Issues: "+a.uii.length+" · Respondents: "+a.ur.length+"</p><p>Records needing review: "+a.weak.length+" · Issues without elements: "+a.noElements.length+" · Without element evidence: "+a.noProof.length+" · Without developed argument: "+a.noArgument.length+"</p><p class=\"small notice\">Completeness indicators only; not findings that a claim fails or evidence is absent.</p>";el("evidenceTraceOutput").value=a.lines.join("\n");}
+function copyEvidenceTraceReport(){runEvidenceTraceAudit();copyString(el("evidenceTraceOutput").value);}
+function exportEvidenceTraceReport(){const a=buildEvidenceTraceAudit();downloadBlob(new Blob([JSON.stringify({created:new Date().toISOString(),caseId:currentId,records:evidenceTraceRecords,audit:a.lines},null,2)],{type:"application/json"}),"PLDA_Evidence_to_Argument_Traceability.json");}
+
 function renderAll(){
 renderAnalyzerPdfPanels();
 renderChronologyReviews();
 renderWitnessReviews();
 renderMultiCompare();
 renderUnifiedEvidenceRepository();
+renderEvidenceTraceability();
 renderCausationReviews();
 researchGapIssueList();
 refreshPleadingStressScope();
