@@ -790,6 +790,7 @@ annexes=Array.isArray(d.annexes)?d.annexes:[];
 issues=Array.isArray(d.issues)?d.issues:[];
 facts=Array.isArray(d.facts)?d.facts:[];
 respondents=Array.isArray(d.respondents)?d.respondents:[];
+respondents=respondents.map(r=>({...r,knowledge:r.knowledge||"",participation:r.participation||"",legalCharacterization:r.legalCharacterization||"",consequenceSought:r.consequenceSought||"",accountabilityAssessment:r.accountabilityAssessment||"",possibleDefense:r.possibleDefense||"",responseToDefense:r.responseToDefense||"",factIds:r.factIds||[],annexIds:r.annexIds||[]}));
 
 /*
 MIGRATION:
@@ -1358,6 +1359,7 @@ office:val("rOffice"),
 address:val("rAddress"),
 act:val("rAct"),
 duty:val("rDuty"),
+knowledge:"",participation:"",legalCharacterization:"",consequenceSought:"",accountabilityAssessment:"",possibleDefense:"",responseToDefense:"",
 factIds:selectedChecks("respondentFactOptions"),
 annexIds:selectedChecks("respondentAnnexOptions")
 });
@@ -1368,38 +1370,37 @@ renderAll();
 }
 
 function renderRespondents(){
-checkList(
-"respondentFactOptions",
-facts.map((f,i)=>({id:f.id,label:`Paragraph ${i+1}: ${f.description.slice(0,100)}`}))
-);
-
-checkList(
-"respondentAnnexOptions",
-annexes.map(a=>({id:a.id,label:`ANNEX "${a.label}" – ${a.title}`}))
-);
-
-el("respondentList").innerHTML=respondents.map((r,i)=>`
-<div class="record">
-<h3>Respondent No. ${i+1}</h3>
-<strong>${esc(r.name)}</strong>
-<p>${esc(r.position)} · ${esc(r.office)}</p>
-<p class="small">Alleged conduct: ${esc(r.act||"Not specified")}</p>
-<p class="small">Duty involved: ${esc(r.duty||"Not specified")}</p>
-<p class="small">
-Linked facts:
-${esc((r.factIds||[]).map(id=>{
-let n=facts.findIndex(f=>f.id===id);
-return n>=0?"¶ "+(n+1):"";
-}).filter(Boolean).join(", ")||"None")}
-</p>
-<p class="small">
-Linked annexes:
-${esc((r.annexIds||[]).map(id=>annexes.find(a=>a.id===id)?.label).filter(Boolean).join(", ")||"None")}
-</p>
-<button class="secondary" onclick="editRespondent(${i})">Edit</button>
-<button class="danger" onclick="removeRespondent(${i})">Remove</button>
-</div>
-`).join("")||'<p class="small">No respondents registered.</p>';
+checkList("respondentFactOptions",facts.map((f,i)=>({id:f.id,label:"Paragraph "+(i+1)+": "+f.description.slice(0,100)})));
+checkList("respondentAnnexOptions",annexes.map(a=>({id:a.id,label:'ANNEX "'+a.label+'" – '+a.title})));
+el("respondentList").innerHTML=respondents.map((r,i)=>{
+let h='<div class="record respondent-matrix"><h3>Respondent No. '+(i+1)+'</h3><strong>'+esc(r.name)+'</strong><p>'+esc(r.position)+' · '+esc(r.office)+'</p>';
+h+='<p class="small">Address: '+esc(r.address||"Not specified")+'</p>';
+const field=(key,label,rows)=>'<label>'+label+'</label><textarea data-rk="'+key+'" data-ri="'+i+'" rows="'+rows+'">'+esc(r[key]||"")+'</textarea>';
+h+=field("act","Alleged act or omission",3)+field("duty","Specific official duty / source of duty",3);
+h+=field("knowledge","Knowledge / notice / opportunity to act (if supported)",2)+field("participation","Personal participation / decision / approval / omission",2);
+h+=field("legalCharacterization","Legal characterization and applicable provision",2)+field("possibleDefense","Possible defense / explanation (hypothetical unless actually raised)",2);
+h+=field("responseToDefense","Potential response / rebuttal",2)+field("accountabilityAssessment","Individual accountability assessment / unresolved issues",3);
+h+=field("consequenceSought","Specific consequence / relief requested, if legally warranted",2);
+h+='<p class="small">Linked facts: '+esc((r.factIds||[]).map(id=>{let n=facts.findIndex(f=>f.id===id);return n>=0?"¶ "+(n+1):"";}).filter(Boolean).join(", ")||"None")+'</p>';
+h+='<p class="small">Linked annexes: '+esc((r.annexIds||[]).map(id=>annexes.find(a=>a.id===id)?.label).filter(Boolean).join(", ")||"None")+'</p>';
+h+='<p class="small">Linked legal issues: '+esc(issues.map((x,j)=>(x.respondentIds||[]).includes(r.id)?"Issue "+(j+1):"").filter(Boolean).join(", ")||"None")+'</p>';
+h+='<div class="actions"><button type="button" class="secondary" onclick="auditRespondent('+i+')">Check Individual Accountability</button><button type="button" class="secondary" onclick="copyRespondentMatrix('+i+')">Copy Accountability Matrix</button></div><div id="respondentAudit'+i+'" class="small" aria-live="polite"></div>';
+h+='<button class="secondary" onclick="editRespondent('+i+')">Edit identity / designation</button><button class="danger" onclick="removeRespondent('+i+')">Remove</button></div>';return h;
+}).join("")||'<p class="small">No respondents registered.</p>';
+el("respondentList").querySelectorAll("[data-rk]").forEach(input=>input.addEventListener("input",()=>{const r=respondents[Number(input.dataset.ri)];if(r)r[input.dataset.rk]=input.value;}));
+}
+function auditRespondent(i){
+const r=respondents[i];if(!r)return;
+const linkedIssues=issues.filter(x=>(x.respondentIds||[]).includes(r.id));
+const checks=[["Specific act or omission described",!!(r.act||"").trim()],["Source and scope of official duty identified",!!(r.duty||"").trim()],["Knowledge / notice addressed where relevant",!!(r.knowledge||"").trim()],["Personal participation or omission explained",!!(r.participation||"").trim()],["Supporting facts linked",(r.factIds||[]).length>0],["Supporting annexes linked",(r.annexIds||[]).length>0],["Legal issue linked",linkedIssues.length>0],["Applicable legal characterization recorded",!!(r.legalCharacterization||"").trim()],["Possible defense considered",!!(r.possibleDefense||"").trim()],["Response to defense considered",!!(r.responseToDefense||"").trim()],["Individual assessment / gaps recorded",!!(r.accountabilityAssessment||"").trim()],["Specific consequence / relief considered",!!(r.consequenceSought||"").trim()]];
+const box=el("respondentAudit"+i);if(!box)return;
+box.innerHTML="<strong>Individual accountability coverage — "+checks.filter(c=>c[1]).length+"/"+checks.length+" areas addressed</strong><ul>"+checks.map(c=>"<li>"+(c[1]?"✓ ":"⚠ ")+esc(c[0])+(c[1]?"":" — not yet addressed")+"</li>").join("")+"</ul><p>This checklist does not establish personal liability. Verify the respondent's legal duty, participation, applicable elements, evidence, defenses, and required standard of proof individually.</p>";
+}
+function copyRespondentMatrix(i){
+const r=respondents[i];if(!r)return;
+const linkedFacts=facts.filter(f=>(r.factIds||[]).includes(f.id)),linkedAnnexes=annexes.filter(a=>(r.annexIds||[]).includes(a.id)),linkedIssues=issues.filter(x=>(x.respondentIds||[]).includes(r.id));
+const parts=["RESPONDENT: "+(r.name||"Not specified"),"POSITION / OFFICE: "+[r.position,r.office].filter(Boolean).join(" / "),"ALLEGED ACT / OMISSION: "+(r.act||"Not specified"),"OFFICIAL DUTY / SOURCE: "+(r.duty||"Not specified"),"KNOWLEDGE / NOTICE: "+(r.knowledge||"Not specified"),"PERSONAL PARTICIPATION: "+(r.participation||"Not specified"),"LEGAL CHARACTERIZATION: "+(r.legalCharacterization||"Not specified"),"LINKED FACTS:\n"+(linkedFacts.map(f=>"- "+(f.date||"Undated")+": "+f.description).join("\n")||"None linked"),"LINKED ANNEXES:\n"+(linkedAnnexes.map(a=>'- ANNEX "'+a.label+'" — '+a.title).join("\n")||"None linked"),"LINKED ISSUES:\n"+(linkedIssues.map(x=>"- "+x.title).join("\n")||"None linked"),"POSSIBLE DEFENSE (HYPOTHETICAL): "+(r.possibleDefense||"Not assessed"),"RESPONSE: "+(r.responseToDefense||"Not assessed"),"INDIVIDUAL ASSESSMENT / GAPS: "+(r.accountabilityAssessment||"Not assessed"),"CONSEQUENCE / RELIEF SOUGHT: "+(r.consequenceSought||"Not specified")];
+copyString(parts.join("\n\n"));
 }
 
 function editRespondent(i){
@@ -2471,10 +2472,12 @@ add("Alleged conduct:");
 body(r.act);
 }
 
-if(r.duty){
-add("Relevant official duty:");
-body(r.duty);
-}
+if(r.duty){add("Relevant official duty:");body(r.duty);}
+if(r.knowledge){add("Knowledge / notice:");body(r.knowledge);}
+if(r.participation){add("Personal participation:");body(r.participation);}
+if(r.legalCharacterization){add("Legal characterization:");body(r.legalCharacterization);}
+if(r.accountabilityAssessment){add("Individual accountability assessment / unresolved issues:");body(r.accountabilityAssessment);}
+if(r.consequenceSought){add("Specific consequence / relief considered:");body(r.consequenceSought);}
 
 const refs=(r.annexIds||[])
 .map(id=>annexes.find(a=>a.id===id))
