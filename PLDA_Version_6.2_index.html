@@ -53,7 +53,7 @@ textarea.editor{min-height:260px;font-family:Arial,sans-serif;line-height:1.55}
 .filebox{border:1px dashed #9aadc2;padding:14px;border-radius:8px;background:#f8fafc}
 footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:9px}.card{padding:13px}}
-</style>
+.template-section{margin:12px 0;padding:10px;border:1px solid #d7dce2;border-radius:8px}.template-section h3{margin:4px 0 8px}.template-entry{width:100%;box-sizing:border-box;font:inherit;line-height:1.45;min-height:82px;background:#fff}.rebuttal-panel{margin:16px 0;padding:14px;border:1px solid #c8d1dc;border-radius:9px;background:#f8fafc}.rebuttal-panel h4{margin:0 0 8px}.rebuttal-panel textarea{width:100%;box-sizing:border-box}</style>
 </head>
 
 <body>
@@ -575,7 +575,23 @@ function updateSuggestedFormat(){
  if(el("formatCaseNo"))el("formatCaseNo").textContent=val("caseNumber")||"________________";
  if(el("formatFor"))el("formatFor").textContent=val("forNature")||val("caseType")||"________________";
  if(el("formatTitle"))el("formatTitle").textContent=titles[profile];
- if(el("formatSections"))el("formatSections").innerHTML=sections[profile].map(x=>"<h3>"+esc(x[0])+"</h3><p>"+esc(x[1])+"</p>").join("");
+ const fieldForSection=(heading)=>{
+ const h=heading.toLowerCase();
+ if(/background|factual background|brief facts|personal knowledge/.test(h))return ["background","Enter the material background supported by the record."];
+ if(/statement of facts|material facts|sworn statements/.test(h))return ["acts","Enter or summarize the material facts. For detailed chronology, use the Facts tab."];
+ if(/issues|question presented|grounds|causes/.test(h))return ["offenses","Identify the precise issues, questions or grounds for resolution."];
+ if(/argument|analysis|governing law|legal context/.test(h))return ["instructions","Develop the legal analysis here or use the Issue-Based Argument Builder for issue-by-issue arguments."];
+ if(/individual accountability|responsibility analysis|persons referred/.test(h))return ["prejudice","Identify respondent-specific conduct and its consequences; use the Respondents tab for individual duties and acts."];
+ if(/prayer|conclusion/.test(h))return ["reliefs","State the specific reliefs or conclusion sought."];
+ if(/brief answer/.test(h))return ["instructions","State a concise answer, with qualifications and contrary authority noted."];
+ if(/jurisdiction/.test(h))return ["offenses","State the verified jurisdictional and venue basis, if applicable."];
+ return null;
+ };
+ if(el("formatSections"))el("formatSections").innerHTML=sections[profile].map((x,i)=>{
+ const field=fieldForSection(x[0]);
+ const editor=field?'<label class="small">Editable pleading text</label><textarea class="template-entry" rows="4" oninput="mirrorFormatField(\''+field[0]+'\',\'fmtTemplate'+i+'\')" id="fmtTemplate'+i+'" placeholder="'+esc(field[1])+'">'+esc(val(field[0]))+'</textarea>':'<p class="small prompt">'+esc(x[1])+'</p>';
+ return '<div class="template-section"><h3>'+esc(x[0])+'</h3>'+editor+'</div>';
+ }).join("");
 }
 function mirrorFormatField(target,source){setVal(target,val(source));updateSuggestedFormat();syncGuideFromCase();}
 function syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
@@ -1371,6 +1387,10 @@ argument:"",
 legalBasis:"",
 jurisprudence:"",
 conclusion:"",
+anticipatedDefense:"",
+rebuttalDraft:"",
+rebuttalAuthorities:"",
+rebuttalAssessment:"",
 annexIds:[],
 respondentIds:[]
 });
@@ -1404,7 +1424,20 @@ box.innerHTML=issues.map((x,i)=>`
 
 <label>6. Conclusion</label>
 <textarea data-k="conclusion">${esc(x.conclusion)}</textarea>
-
+<div class="rebuttal-panel">
+<h4>Anticipatory Rebuttal &amp; Devil's Advocate — Working Notes</h4>
+<p class="small notice">Hypothetical analysis only. Do not attribute these defenses to a respondent unless actually raised. Use existing saved authorities and verify each citation before relying on it.</p>
+<label>7. Plausible respondent counterargument / defense</label>
+<textarea data-k="anticipatedDefense" rows="3" placeholder="What legally plausible defense could be raised? Consider denial, good faith, regularity, lack of elements, evidentiary objections or contrary authority.">${esc(x.anticipatedDefense||"")}</textarea>
+<label>8. Complainant's anticipatory rebuttal</label>
+<textarea data-k="rebuttalDraft" rows="4" placeholder="Respond to the hypothetical defense using facts already in the record and verified legal authority. Do not assume disputed facts.">${esc(x.rebuttalDraft||"")}</textarea>
+<label>Authorities supporting the rebuttal (title, G.R./A.M. number, pinpoint and source URL)</label>
+<textarea data-k="rebuttalAuthorities" rows="3" placeholder="Use the authority picker above or record the verified authorities relied upon.">${esc(x.rebuttalAuthorities||"")}</textarea>
+<label>Neutral assessment / unresolved weakness</label>
+<textarea data-k="rebuttalAssessment" rows="3" placeholder="What remains unproven? Is there contrary authority or a factual gap?">${esc(x.rebuttalAssessment||"")}</textarea>
+<div class="actions"><button type="button" class="secondary" onclick="copyRebuttalNote(${i})">Copy argument and rebuttal notes</button><button type="button" class="secondary" onclick="auditRebuttalCoverage(${i})">Check rebuttal coverage</button></div>
+<div id="rebuttalAudit${i}" class="small" aria-live="polite"></div>
+</div>
 <label>Supporting Annexes – internal reference</label>
 <div id="issueAnnex${i}"></div>
 
@@ -1445,6 +1478,23 @@ else x.respondentIds=selectedChecks(id);
 });
 }
 
+function copyRebuttalNote(i){
+ const x=issues[i];if(!x)return;
+ const text=["ISSUE: "+(x.title||"Not specified"),"COMPLAINANT'S ARGUMENT: "+(x.argument||"Not entered"),"HYPOTHETICAL RESPONDENT DEFENSE (NOT AN ACTUAL POSITION): "+(x.anticipatedDefense||"Not entered"),"ANTICIPATORY REBUTTAL: "+(x.rebuttalDraft||"Not entered"),"AUTHORITIES: "+(x.rebuttalAuthorities||x.legalBasis||x.jurisprudence||"Not entered"),"NEUTRAL ASSESSMENT: "+(x.rebuttalAssessment||"Not entered")].join("\\n\\n");
+ copyString(text);
+}
+function auditRebuttalCoverage(i){
+ const x=issues[i];if(!x)return;
+ const checks=[
+ ["Principal complainant argument",!!(x.argument||"").trim()],
+ ["Plausible respondent defense identified",!!(x.anticipatedDefense||"").trim()],
+ ["Complainant rebuttal drafted",!!(x.rebuttalDraft||"").trim()],
+ ["Supporting authority recorded",!!(x.rebuttalAuthorities||x.legalBasis||x.jurisprudence||"").trim()],
+ ["Weakness / contrary authority assessed",!!(x.rebuttalAssessment||"").trim()]
+ ];
+ const box=el("rebuttalAudit"+i);if(!box)return;
+ box.innerHTML="<strong>Rebuttal coverage review — human verification required</strong><ul>"+checks.map(c=>"<li>"+(c[1]?"✓ ":"⚠ ")+esc(c[0])+(c[1]?"":" — not yet addressed")+"</li>").join("")+"</ul><p>This is a completeness checklist, not a finding that the argument is legally sufficient or that a cited authority supports it.</p>";
+}
 function moveIssue(i,d){
 const j=i+d;
 if(j<0||j>=issues.length)return;
