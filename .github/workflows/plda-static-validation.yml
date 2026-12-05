@@ -1,0 +1,40 @@
+name: PLDA Static Validation
+
+on:
+  push:
+    branches:
+      - main
+      - plda-6.2-case-theory
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Parse inline JavaScript and validate HTML references
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('PLDA_Version_6.2_index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+            .map(match => match[1]).filter(source => source.trim());
+          if (!scripts.length) throw new Error('No inline JavaScript found.');
+          scripts.forEach((source, index) => new vm.Script(source, { filename: 'PLDA inline script ' + index }));
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+          const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+          if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + duplicates.join(', '));
+          const sections = new Set([...html.matchAll(/<section id="([^"]+)"/g)].map(match => match[1]));
+          const missingTabs = [...new Set([...html.matchAll(/showTab\('([^']+)'/g)]
+            .map(match => match[1]).filter(id => !sections.has(id)))];
+          if (missingTabs.length) throw new Error('Tab targets without sections: ' + missingTabs.join(', '));
+          console.log('Validated ' + scripts.length + ' inline script(s), ' + ids.length + ' unique IDs, and ' + sections.size + ' section targets.');
+          NODE
