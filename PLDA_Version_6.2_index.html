@@ -1946,8 +1946,24 @@ checks("ctAnnexes",annexes,"annexIds",(x)=>"ANNEX "+x.label+" — "+(x.title||"U
 checks("ctRespondents",respondents,"respondentIds",(x)=>x.name+(x.position?" — "+x.position:""));
 }
 function caseTheoryText(){
-const t=caseTheory;const selected=(arr,ids,fn)=>ids.map(id=>arr.find(x=>x.id===id)).filter(Boolean).map(fn);
-const parts=["CASE THEORY / THEORY OF LIABILITY", "CORE THEORY:\\n"+(t.core||"Not supplied"),"MATERIAL FACTS:\\n"+(selected(facts,t.factIds,(x)=>"¶ "+(facts.indexOf(x)+1)+" — "+x.description).join("\\n")||"None selected"),"SUPPORTING EVIDENCE:\\n"+(selected(annexes,t.annexIds,(x)=>"ANNEX "+x.label+" — "+x.title).join("\\n")||"None selected"),"GOVERNING LEGAL ELEMENTS:\\n"+(t.elements||"Not supplied"),"RESPONDENTS:\\n"+(selected(respondents,t.respondentIds,(x)=>x.name+" — "+(x.act||"No specific act entered")+"; duty: "+(x.duty||"Not supplied")).join("\\n")||"None selected"),"RESPONDENT-TO-ELEMENT APPLICATION:\\n"+(t.application||"Not supplied"),"PROPOSED THEORY OF LIABILITY:\\n"+(t.liability||"Not supplied"),"DEFENSES / CONTRARY EVIDENCE:\\n"+(t.defenses||"Not supplied"),"CAUSATION / PREJUDICE:\\n"+(t.causation||"Not supplied"),"RELIEFS / FINDINGS SOUGHT:\\n"+(t.reliefs||"Not supplied"),"EVIDENTIARY GAPS / FURTHER INVESTIGATION:\\n"+(t.gaps||"Not supplied")];return parts.join("\\n\\n");
+const t=caseTheory;
+const selected=(arr,ids,fn)=>ids.map(id=>arr.find(x=>x.id===id)).filter(Boolean).map(fn);
+const nl=String.fromCharCode(10);
+const parts=[
+"CASE THEORY / THEORY OF LIABILITY",
+"CORE THEORY:"+nl+(t.core||"Not supplied"),
+"MATERIAL FACTS:"+nl+(selected(facts,t.factIds,(x)=>"¶ "+(facts.indexOf(x)+1)+" — "+x.description).join(nl)||"None selected"),
+"SUPPORTING EVIDENCE:"+nl+(selected(annexes,t.annexIds,(x)=>"ANNEX "+x.label+" — "+x.title).join(nl)||"None selected"),
+"GOVERNING LEGAL ELEMENTS:"+nl+(t.elements||"Not supplied"),
+"RESPONDENTS:"+nl+(selected(respondents,t.respondentIds,(x)=>x.name+" — "+(x.act||"No specific act entered")+"; duty: "+(x.duty||"Not supplied")).join(nl)||"None selected"),
+"RESPONDENT-TO-ELEMENT APPLICATION:"+nl+(t.application||"Not supplied"),
+"PROPOSED THEORY OF LIABILITY:"+nl+(t.liability||"Not supplied"),
+"DEFENSES / CONTRARY EVIDENCE:"+nl+(t.defenses||"Not supplied"),
+"CAUSATION / PREJUDICE:"+nl+(t.causation||"Not supplied"),
+"RELIEFS / FINDINGS SOUGHT:"+nl+(t.reliefs||"Not supplied"),
+"EVIDENTIARY GAPS / FURTHER INVESTIGATION:"+nl+(t.gaps||"Not supplied")
+];
+return parts.join(nl+nl);
 }
 function buildCaseTheory(){caseTheory.draft=caseTheoryText();if(el("ctDraft"))el("ctDraft").value=caseTheory.draft;}
 function copyCaseTheory(){buildCaseTheory();copyString(caseTheory.draft);}
@@ -2518,6 +2534,8 @@ add("No legal issues have been entered.");
 /* V. INDIVIDUAL ACCOUNTABILITY */
 
 head("V. INDIVIDUAL ACCOUNTABILITY");
+if(caseTheory.core||caseTheory.elements||caseTheory.liability){add("CASE THEORY / THEORY OF LIABILITY",{bold:true});body(caseTheory.draft||caseTheoryText());}
+
 
 respondents.forEach((r,i)=>{
 add(`Respondent No. ${i+1}: ${r.name}`,{bold:true});
