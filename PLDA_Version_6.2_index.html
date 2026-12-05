@@ -988,6 +988,7 @@ renderIssues();
 renderLaws();
 renderCaseTheory();
 renderCaseRelationshipMap();
+renderComposerControls();
 }
 
 /* PROJECT AND REGULATORY DETAILS */
@@ -2375,6 +2376,7 @@ copyString(out.join("\n"));
 }
 
 
+function renderComposerControls(){Object.keys(composerOptions).forEach(k=>{const c=el("cmp"+k.charAt(0).toUpperCase()+k.slice(1));if(c)c.checked=!!composerOptions[k];});if(el("composerDraft")&&el("composerDraft").value!==composerDraft)el("composerDraft").value=composerDraft;}
 function setComposerOption(key,checked){composerOptions[key]=!!checked;}
 function composerSection(title,content){return title+"\n\n"+(content&&String(content).trim()?String(content).trim():"[TO BE COMPLETED / REVIEWED]")+"\n\n";}
 function buildComposerText(){
