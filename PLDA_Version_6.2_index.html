@@ -2663,7 +2663,7 @@ if(/\b(whether|therefore|accordingly|constitutes|violated|liable|jurisprudence|d
 if(/\b(on or about|on the \d{1,2}|dated |received|issued|conducted|occurred|visited|submitted|filed|approved|denied)\b/i.test(low))return "fact";
 return "review";
 }
-function destinationLabel(v){return ({fact:"Material fact",argument:"Issue / argument",authority:"Case legal authority",annex:"Annex record",prayer:"Prayer / reliefs",background:"General background",skip:"Do not insert",review:"Needs manual classification"})[v]||"Needs manual classification";}
+function destinationLabel(v){return ({fact:"Material fact",respondent:"Respondent-related act / official-capacity fact",argument:"Issue / argument",authority:"Case legal authority",annex:"Annex / evidence reference",prayer:"Prayer / reliefs",background:"General background",skip:"Do not insert",review:"Needs manual classification"})[v]||"Needs manual classification";}
 async function loadSynthDocument(event){
 const file=event.target.files?.[0];if(!file)return;
 if(!/\.docx$/i.test(file.name)){alert("Please upload a .docx file.");event.target.value="";return;}
@@ -2685,14 +2685,14 @@ renderSynthReview();
 }
 function renderSynthReview(){
 const box=el("synthReview");if(!box)return;
-const opts=[["review","Needs manual classification"],["fact","Material fact"],["argument","Issue / argument"],["authority","Case legal authority"],["annex","Annex record"],["prayer","Prayer / reliefs"],["background","General background"],["skip","Do not insert"]];
+const opts=[["review","Needs manual classification"],["fact","Material fact"],["respondent","Respondent-related act / official-capacity fact"],["argument","Issue / argument"],["authority","Case legal authority"],["annex","Annex record"],["prayer","Prayer / reliefs"],["background","General background"],["skip","Do not insert"]];
 box.innerHTML=synthParagraphs.map((p,i)=>`<div class="record" id="synthItem${i}">
 <strong>Source paragraph ${p.number}</strong> <span class="small">${p.approved?"· Already added": "· Pending review"}</span>
 <label>Suggested destination</label>
 <select id="synthDest${i}" onchange="setSynthDestination(${i},this.value)" ${p.approved?"disabled":""}>${opts.map(o=>`<option value="${o[0]}" ${p.destination===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
 <label>Extracted paragraph (editable before approval)</label>
 <textarea id="synthText${i}" rows="4" ${p.approved?"disabled":""}>${esc(p.text)}</textarea>
-<p class="small">Source: ${esc(val("synthTitle")||"Untitled source")} · Paragraph ${p.number}</p>
+<p class="small">Source: ${esc(val("synthTitle")||"Untitled source")} · Paragraph ${p.number}${p.page?" · PDF page "+p.page:""}${p.extraction?" · "+p.extraction:""}</p>
 ${p.approved?'<span class="good">Added to case record. Further insertion is locked for this workspace.</span>':`<button type="button" class="primary" onclick="approveSynthParagraph(${i})">Approve and Add to Case</button>`}
 </div>`).join("")||'<p class="small">No paragraphs are available for review.</p>';
 }
@@ -2703,8 +2703,9 @@ const content=val("synthText"+i).trim(), dest=val("synthDest"+i);
 if(!content){alert("The paragraph is empty.");return;}
 if(dest==="review"){alert("Please classify this paragraph manually before adding it.");return;}
 if(dest==="skip"){if(!confirm("Mark this paragraph as reviewed without inserting it into the case?"))return;p.approved=true;p.text=content;renderSynthReview();return;}
-if(dest==="fact"){
-facts.push({id:uid(),date:"",description:content,persons:"",docDate:"",annexIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number,page:p.page||null,extraction:p.extraction||"DOCX"}});
+if(dest==="fact"||dest==="respondent"){
+const matched=dest==="respondent"?respondents.find(r=>r.name&&content.toLowerCase().includes(r.name.toLowerCase())):null;
+facts.push({id:uid(),date:"",description:content,persons:matched?matched.name:(dest==="respondent"?"Respondent / official-capacity reference — identify person":"") ,docDate:"",annexIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number,page:p.page||null,extraction:p.extraction||"DOCX"}});
 }else if(dest==="argument"){
 issues.push({id:uid(),title:"",briefFacts:"",argument:content,legalBasis:"",jurisprudence:"",conclusion:"",anticipatedDefense:"",rebuttalDraft:"",rebuttalAuthorities:"",rebuttalAssessment:"",annexIds:[],respondentIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number,page:p.page||null,extraction:p.extraction||"DOCX"}});
 }else if(dest==="authority"){
