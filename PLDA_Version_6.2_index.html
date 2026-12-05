@@ -1248,6 +1248,7 @@ function copyWitnessReview(){if(!window.pldaWitnessReview)analyzeWitnessReviews(
 function exportWitnessReview(){if(!window.pldaWitnessReview)analyzeWitnessReviews();downloadBlob(new Blob([JSON.stringify(window.pldaWitnessReview,null,2)],{type:"application/json"}),"PLDA_Witness_Examination_Consistency_Review.json");}
 
 function renderAll(){
+renderAnalyzerPdfPanels();
 renderChronologyReviews();
 renderWitnessReviews();
 renderCausationReviews();
@@ -3627,6 +3628,11 @@ alert("Word export failed. Please try again. "+error.message);
 }
 }
 
+
+
+function renderAnalyzerPdfPanels(){
+document.querySelectorAll(".pdf-analyzer-panel").forEach(panel=>{const key=panel.dataset.pdfPanel;if(!key)return;const d=analyzerPdfDocuments[key];const input=el("pdfFile_"+key),a=el("pdfExtract_"+key),b=el("pdfSynthesis_"+key),c=el("pdfStatus_"+key),p=el("pdfPrompt_"+key);if(a)a.value=d?(d.extracted||""):"";if(b)b.value=d?(d.synthesis||""):"";if(c)c.textContent=d?"Saved extraction: "+(d.filename||"PDF")+" · "+(d.pages||0)+" page(s).":"";if(p)p.value="";if(input)input.value="";});
+}
 
 function analyzerPdfKey(title,index){return "pdf_"+index+"_"+title.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");}
 function installAnalyzerPdfPanels(){
