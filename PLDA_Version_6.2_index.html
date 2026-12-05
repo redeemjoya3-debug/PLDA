@@ -2704,9 +2704,9 @@ if(!content){alert("The paragraph is empty.");return;}
 if(dest==="review"){alert("Please classify this paragraph manually before adding it.");return;}
 if(dest==="skip"){if(!confirm("Mark this paragraph as reviewed without inserting it into the case?"))return;p.approved=true;p.text=content;renderSynthReview();return;}
 if(dest==="fact"){
-facts.push({id:uid(),date:"",description:content,persons:"",docDate:"",annexIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number}});
+facts.push({id:uid(),date:"",description:content,persons:"",docDate:"",annexIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number,page:p.page||null,extraction:p.extraction||"DOCX"}});
 }else if(dest==="argument"){
-issues.push({id:uid(),title:"",briefFacts:"",argument:content,legalBasis:"",jurisprudence:"",conclusion:"",anticipatedDefense:"",rebuttalDraft:"",rebuttalAuthorities:"",rebuttalAssessment:"",annexIds:[],respondentIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number}});
+issues.push({id:uid(),title:"",briefFacts:"",argument:content,legalBasis:"",jurisprudence:"",conclusion:"",anticipatedDefense:"",rebuttalDraft:"",rebuttalAuthorities:"",rebuttalAssessment:"",annexIds:[],respondentIds:[],sourceRef:{file:val("synthTitle"),paragraph:p.number,page:p.page||null,extraction:p.extraction||"DOCX"}});
 }else if(dest==="authority"){
 laws.push({id:uid(),type:"Authority – extracted, unverified",title:content.slice(0,180),detail:"Extracted from "+(val("synthTitle")||"source document")+"; paragraph "+p.number,principle:content,application:"",source:"Source document: "+(val("synthTitle")||"Untitled")+"; paragraph "+p.number+"; verify against the official text."});
 }else if(dest==="annex"){
@@ -3640,11 +3640,12 @@ const re=/Witness Examination|Evidence and Testimonial Credibility|Issue-Based A
 document.querySelectorAll("h2,h3,h4").forEach((h,index)=>{
 const title=(h.textContent||"").trim();if(!re.test(title))return;const key=analyzerPdfKey(title,index);
 if(h.nextElementSibling&&h.nextElementSibling.dataset&&h.nextElementSibling.dataset.pdfPanel===key)return;
-const html='<details class="filebox pdf-analyzer-panel" data-pdf-panel="'+key+'" style="margin:10px 0 14px"><summary><strong>Upload PDF and synthesize for: '+esc(title)+'</strong></summary><p class="small">Upload one PDF at a time. PLDA extracts selectable text and can attempt OCR on scanned pages. Review all extracted material before relying on it. Save the case to retain extracted text; the original PDF file itself is not stored.</p><label>PDF document</label><input type="file" id="pdfFile_'+key+'" accept=".pdf,application/pdf"><div class="actions"><button type="button" class="primary" data-pdf-action="extract">Extract and Synthesize PDF</button><button type="button" class="secondary" data-pdf-action="copy">Copy Extracted Text</button><button type="button" class="secondary" data-pdf-action="prompt">Prepare AI Review Prompt</button></div><div id="pdfStatus_'+key+'" class="small" aria-live="polite"></div><label>Extracted PDF text (with page references)</label><textarea id="pdfExtract_'+key+'" rows="8" readonly placeholder="Extracted text will appear here."></textarea><label>Structured document synthesis</label><textarea id="pdfSynthesis_'+key+'" rows="9" readonly placeholder="Document profile, detected citations, dates, headings and page extracts will appear here."></textarea><label>AI-assisted synthesis prompt</label><textarea id="pdfPrompt_'+key+'" rows="5" readonly placeholder="Prepare an AI review prompt after extraction."></textarea></details>';
+const html='<details class="filebox pdf-analyzer-panel" data-pdf-panel="'+key+'" style="margin:10px 0 14px"><summary><strong>Upload PDF and synthesize for: '+esc(title)+'</strong></summary><p class="small">Upload one PDF at a time. PLDA extracts selectable text and can attempt OCR on scanned pages. Review all extracted material before relying on it. Save the case to retain extracted text; the original PDF file itself is not stored.</p><label>PDF document</label><input type="file" id="pdfFile_'+key+'" accept=".pdf,application/pdf"><div class="actions"><button type="button" class="primary" data-pdf-action="extract">Extract and Synthesize PDF</button><button type="button" class="secondary" data-pdf-action="copy">Copy Extracted Text</button><button type="button" class="secondary" data-pdf-action="prompt">Prepare AI Review Prompt</button><button type="button" class="success" data-pdf-action="distribute">Send to Document Synthesizer</button></div><div id="pdfStatus_'+key+'" class="small" aria-live="polite"></div><label>Extracted PDF text (with page references)</label><textarea id="pdfExtract_'+key+'" rows="8" readonly placeholder="Extracted text will appear here."></textarea><label>Structured document synthesis</label><textarea id="pdfSynthesis_'+key+'" rows="9" readonly placeholder="Document profile, detected citations, dates, headings and page extracts will appear here."></textarea><label>AI-assisted synthesis prompt</label><textarea id="pdfPrompt_'+key+'" rows="5" readonly placeholder="Prepare an AI review prompt after extraction."></textarea></details>';
 h.insertAdjacentHTML("afterend",html);const panel=h.nextElementSibling;
 panel.querySelector('[data-pdf-action="extract"]').addEventListener("click",()=>synthesizeAnalyzerPDF(key));
 panel.querySelector('[data-pdf-action="copy"]').addEventListener("click",()=>copyAnalyzerPdfText(key));
 panel.querySelector('[data-pdf-action="prompt"]').addEventListener("click",()=>prepareAnalyzerAIPrompt(key));
+panel.querySelector('[data-pdf-action="distribute"]').addEventListener("click",()=>sendAnalyzerPdfToSynth(key));
 const saved=analyzerPdfDocuments[key];if(saved){el("pdfExtract_"+key).value=saved.extracted||"";el("pdfSynthesis_"+key).value=saved.synthesis||"";el("pdfStatus_"+key).textContent="Saved extraction: "+(saved.filename||"PDF")+" · "+(saved.pages||0)+" page(s).";}
 });
 }
@@ -3676,6 +3677,24 @@ const panel=document.querySelector('[data-pdf-panel="'+key+'"]');const title=pan
 analyzerPdfDocuments[key]={filename:file.name,pages:pdf.numPages,size:file.size,created:new Date().toISOString(),ocrPages,extracted,synthesis,analyzerTitle:title};extractBox.value=extracted;synthBox.value=synthesis;status.textContent="Completed: "+pdf.numPages+" page(s), "+full.length+" characters extracted; OCR pages: "+ocrPages.length+". Save the case to retain the extraction.";
 }catch(err){status.textContent="PDF processing failed: "+err.message;alert("PDF processing failed: "+err.message);}
 }
+
+function sendAnalyzerPdfToSynth(key){
+const d=analyzerPdfDocuments[key];if(!d||!d.extracted){alert("Extract a PDF first in this analyzer.");return;}
+if(synthParagraphs.length&&!confirm("Replace the current Document Synthesizer review queue with paragraphs from this PDF? Items already approved into the case will remain in the case record."))return;
+const pageBlocks=[];const re=/--- PAGE (\d+) ---\s*([\s\S]*?)(?=\n\n--- PAGE \d+ ---|$)/g;let m;
+while((m=re.exec(d.extracted))!==null){const page=Number(m[1]);const text=m[2].trim();if(text&&!/^\[No extractable text detected on this page\.\]$/.test(text))pageBlocks.push({page,text});}
+const records=[];
+pageBlocks.forEach(block=>{
+let parts=block.text.split(/(?<=[.!?])\s+(?=[A-Z0-9“"'(])/).map(x=>x.trim()).filter(Boolean);
+if(parts.length<=1&&block.text.length>1800){parts=[];for(let i=0;i<block.text.length;i+=1400)parts.push(block.text.slice(i,i+1400).trim());}
+const groupSize=3;for(let i=0;i<parts.length;i+=groupSize){const text=parts.slice(i,i+groupSize).join(" ");if(text.trim())records.push({id:uid(),number:records.length+1,page:block.page,text,destination:classifyParagraph(text),approved:false,extraction:"PDF"});}
+});
+if(!records.length){alert("No usable text was extracted from this PDF. If it is scanned, try OCR first and verify the OCR output.");return;}
+synthParagraphs=records;setVal("synthTitle",d.filename+" (PDF; page references retained)");renderSynthReview();
+el("synthStatus").textContent="Imported "+records.length+" review paragraph(s) from "+d.filename+" across "+pageBlocks.length+" text-bearing page(s). Each item retains its PDF page number. Review and approve individually.";
+const button=Array.from(document.querySelectorAll(".tab")).find(x=>x.textContent.includes("Document Synthesizer"));if(button)showTab("synth",button);
+}
+
 function copyAnalyzerPdfText(key){const d=analyzerPdfDocuments[key];if(!d||!d.extracted){alert("Extract a PDF first.");return;}copyString(d.extracted);}
 function prepareAnalyzerAIPrompt(key){
 const d=analyzerPdfDocuments[key];if(!d||!d.extracted){alert("Extract a PDF first.");return;}
