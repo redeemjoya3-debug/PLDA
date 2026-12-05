@@ -1434,6 +1434,13 @@ legalBasis:"",
 jurisprudence:"",
 conclusion:"",
 anticipatedDefense:"",
+ruleElements:"",
+elementEvidence:"",
+applicationAnalysis:"",
+contraryAuthorities:"",
+proofGaps:"",
+requestedFinding:"",
+argumentFramework:"",
 rebuttalDraft:"",
 rebuttalAuthorities:"",
 rebuttalAssessment:"",
@@ -1469,7 +1476,27 @@ box.innerHTML=issues.map((x,i)=>`
 <div id="authorityPicker${i}"></div>
 
 <label>6. Conclusion</label>
-<textarea data-k="conclusion">${esc(x.conclusion)}</textarea>
+<textarea data-k="conclusion">\${esc(x.conclusion)}</textarea>
+<div class="rebuttal-panel">
+<h4>Legal Argument Builder — Issue Analysis</h4>
+<p class="small notice">Use this as a reasoning scaffold, not an automatic finding of liability. Identify the exact legal elements from verified law; link each element to admissible evidence; address contrary authority and gaps. Do not treat allegations as established facts.</p>
+<label>7. Applicable legal elements / required propositions</label>
+<textarea data-k="ruleElements" rows="3" placeholder="List each element or proposition required by the governing law or rule. Cite the exact provision or controlling authority.">\${esc(x.ruleElements||"")}</textarea>
+<label>8. Evidence supporting each element (identify annexes / source)</label>
+<textarea data-k="elementEvidence" rows="4" placeholder="Element 1 — supporting fact — Annex / source — what it proves. Repeat for each element.">\${esc(x.elementEvidence||"")}</textarea>
+<label>9. Application of law to established / alleged facts</label>
+<textarea data-k="applicationAnalysis" rows="4" placeholder="Explain how each legal element relates to the facts. Distinguish proven facts, allegations, and reasonable inferences.">\${esc(x.applicationAnalysis||"")}</textarea>
+<label>10. Contrary / adverse authorities and possible distinctions</label>
+<textarea data-k="contraryAuthorities" rows="3" placeholder="Record contrary doctrines, limitations, exceptions, or distinguishable cases. Include citations and source links.">\${esc(x.contraryAuthorities||"")}</textarea>
+<label>11. Evidentiary and legal gaps</label>
+<textarea data-k="proofGaps" rows="3" placeholder="Identify missing documents, witnesses, proof of official duty, notice, receipt, causation, intent, jurisdiction, or other required matters.">\${esc(x.proofGaps||"")}</textarea>
+<label>12. Finding / relief sought on this issue</label>
+<textarea data-k="requestedFinding" rows="2" placeholder="State the precise finding or relief requested, tied to the applicable legal standard and evidence.">\${esc(x.requestedFinding||"")}</textarea>
+<div class="actions"><button type="button" class="primary" onclick="buildIssueFramework(\${i})">Build Issue Argument Framework</button><button type="button" class="secondary" onclick="auditIssueArgument(\${i})">Check Argument Coverage</button><button type="button" class="secondary" onclick="copyIssueFramework(\${i})">Copy Framework</button></div>
+<label>Generated argument outline (working draft)</label>
+<textarea data-k="argumentFramework" rows="10" readonly placeholder="Generate an outline after completing the analysis fields.">\${esc(x.argumentFramework||"")}</textarea>
+<div id="issueArgumentAudit\${i}" class="small" aria-live="polite"></div>
+</div>
 <div class="rebuttal-panel">
 <h4>Anticipatory Rebuttal &amp; Devil's Advocate — Working Notes</h4>
 <p class="small notice">Hypothetical analysis only. Do not attribute these defenses to a respondent unless actually raised. Use existing saved authorities and verify each citation before relying on it.</p>
@@ -1524,6 +1551,56 @@ else x.respondentIds=selectedChecks(id);
 });
 }
 
+function issueLinkedContext(x){
+const linkedFacts=facts.filter(f=>!x.factIds?.length||x.factIds.includes(f.id));
+const linkedAnnexes=annexes.filter(a=>(x.annexIds||[]).includes(a.id));
+const linkedRespondents=respondents.filter(r=>(x.respondentIds||[]).includes(r.id));
+return {linkedFacts,linkedAnnexes,linkedRespondents};
+}
+function buildIssueFramework(i){
+const x=issues[i];if(!x)return;
+const c=issueLinkedContext(x),lines=[];
+const put=(label,value)=>{if((value||"").trim())lines.push(label+"\n"+value.trim());};
+lines.push("ISSUE: "+(x.title||"Not specified"));
+put("I. GOVERNING LAW / LEGAL BASIS",x.legalBasis);
+put("II. REQUIRED ELEMENTS / PROPOSITIONS",x.ruleElements);
+put("III. MATERIAL FACTS",x.briefFacts);
+if(c.linkedFacts.length)lines.push("CHRONOLOGY / LINKED FACTS\n"+c.linkedFacts.map(f=>"- "+(f.date||"Undated")+": "+f.description).join("\n"));
+put("IV. EVIDENCE FOR EACH ELEMENT",x.elementEvidence);
+if(c.linkedAnnexes.length)lines.push("LINKED ANNEXES\n"+c.linkedAnnexes.map(a=>'- ANNEX "'+a.label+'" — '+a.title+(a.purpose?" (purpose: "+a.purpose+")":"")).join("\n"));
+put("V. APPLICATION OF LAW TO FACTS",x.applicationAnalysis||x.argument);
+put("VI. JURISPRUDENCE / DOCTRINES",x.jurisprudence);
+put("VII. CONTRARY AUTHORITIES / DISTINCTIONS",x.contraryAuthorities);
+put("VIII. RESPONDENT-SPECIFIC ACCOUNTABILITY",c.linkedRespondents.map(r=>"- "+r.name+" | Act/omission: "+(r.act||"not specified")+" | Official duty: "+(r.duty||"not specified")).join("\n"));
+put("IX. ANTICIPATED DEFENSE",x.anticipatedDefense);
+put("X. REBUTTAL",x.rebuttalDraft);
+put("XI. EVIDENTIARY / LEGAL GAPS",x.proofGaps);
+put("XII. PRECISE FINDING / RELIEF SOUGHT",x.requestedFinding||x.conclusion);
+lines.push("DRAFTING CHECK: Verify each legal element against the current primary authority; distinguish allegations, documentary facts, witness testimony, and inferences; confirm authenticity, admissibility, and evidentiary weight; address contrary law; do not claim a fact or legal conclusion beyond the record.");
+x.argumentFramework=lines.join("\n\n");
+renderIssues();
+const out=el("issueArgumentAudit"+i);if(out)out.textContent="Framework generated. Review, edit the underlying analysis fields, and save the case. This is an outline, not a completed legal argument.";
+}
+function auditIssueArgument(i){
+const x=issues[i];if(!x)return;
+const checks=[
+["Issue clearly framed",!!(x.title||"").trim()],
+["Legal basis recorded",!!(x.legalBasis||"").trim()],
+["Elements / required propositions identified",!!(x.ruleElements||"").trim()],
+["Evidence mapped to elements",!!(x.elementEvidence||"").trim()],
+["Material facts stated",!!(x.briefFacts||"").trim()],
+["Application of law to facts explained",!!(x.applicationAnalysis||x.argument||"").trim()],
+["Jurisprudence recorded",!!(x.jurisprudence||"").trim()],
+["Contrary authority addressed",!!(x.contraryAuthorities||"").trim()],
+["Evidence / legal gaps identified",!!(x.proofGaps||"").trim()],
+["Finding / relief tied to issue",!!(x.requestedFinding||x.conclusion||"").trim()],
+["Supporting annexes linked",(x.annexIds||[]).length>0],
+["Relevant respondents linked",(x.respondentIds||[]).length>0]
+];
+const box=el("issueArgumentAudit"+i);if(!box)return;
+box.innerHTML="<strong>Argument coverage review — "+checks.filter(c=>c[1]).length+"/"+checks.length+" fields addressed</strong><ul>"+checks.map(c=>"<li>"+(c[1]?"✓ ":"⚠ ")+esc(c[0])+(c[1]?"":" — not yet addressed")+"</li>").join("")+"</ul><p>This is a completeness aid only. It does not establish legal sufficiency, admissibility, credibility, or liability.</p>";
+}
+function copyIssueFramework(i){const x=issues[i];if(!x)return;if(!x.argumentFramework)buildIssueFramework(i);if(x.argumentFramework)copyString(x.argumentFramework);}
 function copyRebuttalNote(i){
  const x=issues[i];if(!x)return;
  const text=["ISSUE: "+(x.title||"Not specified"),"COMPLAINANT'S ARGUMENT: "+(x.argument||"Not entered"),"HYPOTHETICAL RESPONDENT DEFENSE (NOT AN ACTUAL POSITION): "+(x.anticipatedDefense||"Not entered"),"ANTICIPATORY REBUTTAL: "+(x.rebuttalDraft||"Not entered"),"AUTHORITIES: "+(x.rebuttalAuthorities||x.legalBasis||x.jurisprudence||"Not entered"),"NEUTRAL ASSESSMENT: "+(x.rebuttalAssessment||"Not entered")].join("\\n\\n");
@@ -2367,8 +2444,10 @@ after:180
 body(x.legalBasis);
 body(x.briefFacts);
 body(x.argument);
+if((x.applicationAnalysis||"").trim()){add("APPLICATION OF LAW TO FACTS",{bold:true});body(x.applicationAnalysis);}
 body(x.jurisprudence);
 body(x.conclusion);
+if((x.requestedFinding||"").trim()){add("FINDING SOUGHT ON THIS ISSUE",{bold:true});body(x.requestedFinding);}
 if((x.rebuttalDraft||"").trim()){
 add("ANTICIPATORY RESPONSE TO FORESEEABLE DEFENSES",{bold:true});
 body(x.rebuttalDraft);
