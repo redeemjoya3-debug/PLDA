@@ -342,6 +342,19 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div id="multiCompareRecords"></div>
 <label>Consolidated multi-document comparison report</label><textarea id="multiCompareOutput" rows="15" readonly></textarea>
 </div>
+
+<div id="unifiedEvidenceRepository" class="record">
+<h3>Unified Evidence Repository and Source Traceability Index</h3>
+<p class="small notice">A searchable index of registered annexes, uploaded PDF extractions, approved document-synthesizer paragraphs, witness statement reviews, chronology entries and document comparisons. The repository points back to recorded source references; it does not authenticate documents or independently verify their contents.</p>
+<div class="grid two">
+<div><label>Search repository</label><input id="uerSearch" placeholder="Search name, passage, date, citation, issue or keyword" oninput="renderUnifiedEvidenceRepository()"></div>
+<div><label>Filter by record type</label><select id="uerType" onchange="renderUnifiedEvidenceRepository()"><option value="">All record types</option><option>Registered annex</option><option>PDF document</option><option>Approved extracted paragraph</option><option>Witness statement review</option><option>Chronology entry</option><option>Document comparison</option><option>Case fact</option><option>Legal issue / argument</option></select></div>
+</div>
+<div class="actions"><button type="button" class="primary" onclick="renderUnifiedEvidenceRepository()">Refresh Repository</button><button type="button" class="secondary" onclick="exportUnifiedEvidenceRepository()">Export Repository Index (JSON)</button><button type="button" class="secondary" onclick="copyUnifiedEvidenceRepository()">Copy Search Results</button></div>
+<p id="uerSummary" class="small">Repository index not yet refreshed.</p>
+<div id="uerResults"></div>
+<label>Source traceability report</label><textarea id="uerOutput" rows="10" readonly></textarea>
+</div>
 <div id="credibilityAnalyzer" class="record"><h3>Evidence and Testimonial Credibility Analyzer — Consolidated Review</h3><p class="small notice">Consolidates the annex-level assessments below. It does not assign credibility scores or decide whether a witness is truthful. Distinguish firsthand knowledge, hearsay, perception, memory, consistency, interest, corroboration and documentary authenticity.</p><div class="actions"><button type="button" class="primary" onclick="runEvidenceCredibilityReview()">Run Consolidated Review</button><button type="button" class="secondary" onclick="copyEvidenceCredibilityReview()">Copy Review</button><button type="button" class="secondary" onclick="exportEvidenceCredibilityReview()">Export JSON</button></div><div id="credibilitySummary" class="notice small">Complete the annex-level evidence and testimonial fields, then run the consolidated review.</div><div id="credibilityResults"></div><label>Consolidated evidence / testimonial review report</label><textarea id="credibilityOutput" rows="12" readonly></textarea></div>
 <hr>
 <h3>Register New Annex</h3>
@@ -1320,11 +1333,37 @@ return out.join("\n");
 function copyMultiCompareReport(){const report=buildMultiCompareReport();el("multiCompareOutput").value=report;copyString(report);}
 function exportMultiCompareReport(){const data={created:new Date().toISOString(),caseId:currentId,documents:multiCompareDocs().map(d=>({key:d.key,title:d.title,pages:d.pages})),comparisons:documentComparisons,report:buildMultiCompareReport()};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"PLDA_Multi_Document_Comparison.json");}
 
+
+function buildUnifiedEvidenceIndex(){
+const rows=[];
+(annexes||[]).forEach((a,i)=>rows.push({id:"annex_"+(a.id||i),type:"Registered annex",title:"ANNEX "+(a.label||"")+" — "+(a.title||"Untitled"),source:a.source||"Not stated",date:a.date||"",reference:"Annex Registry · "+(a.form||"Form not stated"),text:[a.title,a.purpose,a.proposition,a.evidenceNature,a.authenticity,a.custody,a.limitations,a.assessment].filter(Boolean).join(" "),status:"Registered; verify original and authentication"}));
+Object.entries(analyzerPdfDocuments||{}).forEach(([key,d])=>rows.push({id:key,type:"PDF document",title:d.filename||d.analyzerTitle||key,source:d.analyzerTitle||"Analyzer PDF upload",date:d.created||"",reference:"PDF · "+(d.pages||0)+" pages",text:[d.extracted,d.synthesis].filter(Boolean).join(" "),status:"Extracted text; verify against original PDF"}));
+if(typeof synthParagraphs!=="undefined")(synthParagraphs||[]).filter(p=>p.approved).forEach(p=>rows.push({id:"synth_"+p.id,type:"Approved extracted paragraph",title:(val("synthTitle")||"Synthesized source")+" · Paragraph "+p.number,source:val("synthTitle")||"Document Synthesizer",date:"",reference:(p.page?"PDF page "+p.page+" · ":"")+"Paragraph "+p.number,text:p.text,status:"User-approved insertion; source reference retained"}));
+(witnessReviews||[]).forEach((w,i)=>rows.push({id:"witness_"+(w.id||i),type:"Witness statement review",title:w.name||"Unnamed witness",source:w.annexId?(annexes.find(a=>a.id===w.annexId)?.title||"Linked annex"):"Witness workspace",date:w.date||"",reference:w.reference||"No paragraph/page reference",text:[w.statement,w.proposition,w.knowledge,w.consistency,w.discrepancy,w.corroboration,w.questions].filter(Boolean).join(" "),status:"User-entered witness review; not a credibility finding"}));
+(chronologyReviews||[]).forEach((c,i)=>rows.push({id:"chronology_"+(c.id||i),type:"Chronology entry",title:c.description||c.event||"Chronology event",source:c.source||c.annex||"Chronology workspace",date:c.date||c.eventDate||"",reference:c.reference||"Chronology record",text:JSON.stringify(c),status:"Chronology record; verify notice, knowledge and event"}));
+(documentComparisons||[]).forEach((c,i)=>rows.push({id:"comparison_"+(c.id||i),type:"Document comparison",title:c.category+" — "+(c.docATitle||"Source A")+" / "+(c.docBTitle||"Source B"),source:"Multi-Document Comparison",date:"",reference:"A: "+(c.refA||"Unspecified")+"; B: "+(c.refB||"Unspecified"),text:[c.textA,c.textB,c.materiality,c.explanation,c.followup].filter(Boolean).join(" "),status:"Comparison for human verification; not an established contradiction"}));
+(facts||[]).forEach((f,i)=>rows.push({id:"fact_"+(f.id||i),type:"Case fact",title:"Fact "+(i+1),source:f.sourceRef?.file||"Facts workspace",date:f.date||f.docDate||"",reference:f.sourceRef?((f.sourceRef.page?"PDF page "+f.sourceRef.page+" · ":"")+"Paragraph "+(f.sourceRef.paragraph||"")):"No source reference recorded",text:[f.description,f.persons].filter(Boolean).join(" "),status:f.sourceRef?"Source reference recorded":"Source linkage requires review"}));
+(issues||[]).forEach((x,i)=>rows.push({id:"issue_"+(x.id||i),type:"Legal issue / argument",title:x.title||"Untitled issue "+(i+1),source:x.sourceRef?.file||"Arguments workspace",date:"",reference:x.sourceRef?("Paragraph "+(x.sourceRef.paragraph||"")+" · "+(x.sourceRef.file||"")):"No source reference recorded",text:[x.briefFacts,x.argument,x.legalBasis,x.jurisprudence,x.conclusion].filter(Boolean).join(" "),status:"Legal propositions and authorities require independent verification"}));
+return rows;
+}
+function renderUnifiedEvidenceRepository(){
+const box=el("uerResults");if(!box)return;const all=buildUnifiedEvidenceIndex(),q=(val("uerSearch")||"").trim().toLowerCase(),type=val("uerType");const rows=all.filter(r=>(!type||r.type===type)&&(!q||[r.title,r.source,r.date,r.reference,r.text,r.status].join(" ").toLowerCase().includes(q)));
+el("uerSummary").textContent=rows.length+" matching record(s) of "+all.length+" indexed records. Records are assembled from the active case data and current PDF extraction workspace.";
+box.innerHTML=rows.map((r,i)=>'<div class="record"><strong>'+esc(r.type)+' — '+esc(r.title)+'</strong><p class="small">Source: '+esc(r.source)+' · '+esc(r.date||"Date not stated")+'<br>Reference: '+esc(r.reference)+'</p><p>'+esc((r.text||"").slice(0,1100))+(r.text&&r.text.length>1100?"…":"")+'</p><p class="small notice">'+esc(r.status)+'</p><button type="button" class="secondary" onclick="copyUnifiedEvidenceRecord('+i+')">Copy Record</button></div>').join("")||'<p class="small">No records match this search.</p>';
+window.pldaUnifiedEvidenceResults=rows;
+const report=["PLDA — UNIFIED EVIDENCE REPOSITORY INDEX","Case: "+(val("title")||"Unspecified"),"Generated: "+new Date().toLocaleString(),"Indexed records: "+all.length,"Matching records: "+rows.length,"","Records are index entries assembled from active case data. They are not independent verification or findings."].concat(rows.map((r,i)=>"\n"+(i+1)+". "+r.type+" — "+r.title+"\nSource: "+r.source+"\nDate: "+r.date+"\nReference: "+r.reference+"\nStatus: "+r.status+"\nExtract: "+(r.text||"").slice(0,1200))).join("\n");
+el("uerOutput").value=report;
+}
+function copyUnifiedEvidenceRecord(i){const r=(window.pldaUnifiedEvidenceResults||[])[i];if(!r)return;copyString([r.type,r.title,"Source: "+r.source,"Date: "+r.date,"Reference: "+r.reference,"Status: "+r.status,"",r.text].join("\n"));}
+function copyUnifiedEvidenceRepository(){if(!el("uerOutput"))return;copyString(el("uerOutput").value||"");}
+function exportUnifiedEvidenceRepository(){const data={created:new Date().toISOString(),caseId:currentId,caseTitle:val("title"),records:buildUnifiedEvidenceIndex()};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"PLDA_Unified_Evidence_Repository.json");}
+
 function renderAll(){
 renderAnalyzerPdfPanels();
 renderChronologyReviews();
 renderWitnessReviews();
 renderMultiCompare();
+renderUnifiedEvidenceRepository();
 renderCausationReviews();
 researchGapIssueList();
 refreshPleadingStressScope();
