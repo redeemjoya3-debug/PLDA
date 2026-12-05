@@ -548,7 +548,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 </section>
 
-<section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
+<section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div><div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
 <div class="actions">
@@ -834,6 +834,7 @@ purpose:a.purpose||""
 /* Legacy argument migration */
 issues=issues.map(i=>({
 ...i,
+theoryOfViolation:i.theoryOfViolation||"",liabilityChain:i.liabilityChain||"",individualCausation:i.individualCausation||"",theoryGaps:i.theoryGaps||"",caseTheoryDraft:i.caseTheoryDraft||"",
 id:i.id||uid(),
 briefFacts:i.briefFacts||i.facts||"",
 argument:i.argument||"",
@@ -897,6 +898,7 @@ renderFacts();
 renderAnnexes();
 renderIssues();
 renderLaws();
+renderCaseTheory();
 }
 
 /* PROJECT AND REGULATORY DETAILS */
@@ -1433,6 +1435,7 @@ renderAll();
 
 function addIssue(){
 issues.push({
+theoryOfViolation:"",liabilityChain:"",individualCausation:"",theoryGaps:"",caseTheoryDraft:"",
 id:uid(),
 title:"",
 briefFacts:"",
@@ -2082,6 +2085,57 @@ el("synthReview").innerHTML="";el("synthStatus").textContent="Workspace cleared.
 }
 
 /* UNIFIED CASE INTELLIGENCE & PROGRESSIVE AUDITOR */
+function renderCaseTheory(){
+const box=el("caseTheoryWorkspace");if(!box)return;
+if(!issues.length){box.innerHTML='<p class="small">Add at least one legal issue in the Arguments tab to build a case theory.</p>';return;}
+box.innerHTML=issues.map((x,i)=>{
+const linkedRespondents=respondents.filter(r=>(x.respondentIds||[]).includes(r.id));
+const linkedAnnexes=annexes.filter(a=>(x.annexIds||[]).includes(a.id));
+const linkedFacts=facts.filter(f=>(x.factIds||[]).includes(f.id)||linkedAnnexes.some(a=>(f.annexIds||[]).includes(a.id)));
+const f=(key,label,rows,placeholder)=>'<label>'+label+'</label><textarea rows="'+rows+'" data-theory-field="'+key+'" data-theory-issue="'+i+'" placeholder="'+esc(placeholder)+'">'+esc(x[key]||"")+'</textarea>';
+let h='<div class="record"><h4>Issue '+(i+1)+': '+esc(x.title||"Untitled issue")+'</h4><p class="small">Linked respondents: '+esc(linkedRespondents.map(r=>r.name).join(", ")||"None selected")+' · Linked annexes: '+esc(linkedAnnexes.map(a=>a.label).join(", ")||"None selected")+'</p>';
+h+='<div class="notice small"><strong>Current record map (automatic links only; not a finding):</strong><p>Facts: '+esc(linkedFacts.map(f=>f.description).join(" | ")||"No linked facts identified")+'</p><p>Legal elements: '+esc(x.ruleElements||"Not recorded")+'</p><p>Evidence-to-element notes: '+esc(x.elementEvidence||"Not recorded")+'</p><p>Annex propositions: '+esc(linkedAnnexes.map(a=>a.label+": "+(a.proposition||"No proposition recorded")).join(" | ")||"No linked annexes")+'</p></div>';
+h+=f("theoryOfViolation","Proposed theory of violation (state the theory, not a conclusion)",3,"Explain the alleged conduct and why, if established, it may fall within the identified legal prohibition or offense.");
+h+=f("liabilityChain","Element-by-element chain of proof",4,"For each legal element: governing provision / required proposition → supporting fact → annex or witness → what the evidence tends to establish → remaining proof issue.");
+h+=f("individualCausation","Individual respondent connection / causation",3,"For each respondent, explain the personal act or omission, duty, knowledge or participation, and causal or legal connection required by the applicable law. Do not infer liability from title alone.");
+h+=f("theoryGaps","Unresolved elements, contrary evidence and alternative explanations",3,"Identify missing proof, competing inferences, contrary records, defenses, and legal elements not yet supported.");
+h+=f("caseTheoryDraft","Generated case theory (working outline)",10,"Build the case theory after reviewing the linked record.");
+h+='<div class="actions"><button type="button" class="secondary" onclick="buildSingleCaseTheory('+i+')">Build this issue theory</button><button type="button" class="secondary" onclick="auditSingleCaseTheory('+i+')">Check this issue</button><button type="button" class="secondary" onclick="copySingleCaseTheory('+i+')">Copy this issue theory</button></div><div id="caseTheoryAudit'+i+'" class="small" aria-live="polite"></div></div>';
+return h;
+}).join("");
+box.querySelectorAll("[data-theory-field]").forEach(input=>input.addEventListener("input",()=>{const x=issues[Number(input.dataset.theoryIssue)];if(x)x[input.dataset.theoryField]=input.value;}));
+}
+function buildSingleCaseTheory(i){
+const x=issues[i];if(!x)return;
+const rs=respondents.filter(r=>(x.respondentIds||[]).includes(r.id));
+const as=annexes.filter(a=>(x.annexIds||[]).includes(a.id));
+const fs=facts.filter(f=>(x.factIds||[]).includes(f.id)||as.some(a=>(f.annexIds||[]).includes(a.id)));
+const out=["ISSUE / LEGAL QUESTION: "+(x.title||"Not specified"),"PROPOSED THEORY OF VIOLATION: "+(x.theoryOfViolation||"Not yet articulated"),"1. GOVERNING LAW AND REQUIRED ELEMENTS\n"+(x.legalBasis||"Legal basis not recorded")+"\n"+(x.ruleElements||"Elements not recorded"),"2. MATERIAL FACTS\n"+(fs.map(f=>"- "+(f.date||"Undated")+": "+f.description).join("\n")||x.briefFacts||"No linked facts recorded"),"3. EVIDENCE AND WHAT IT TENDS TO ESTABLISH\n"+(as.map(a=>"- ANNEX "+a.label+" — "+a.title+"\n  Proposition: "+(a.proposition||"Not assessed")+"\n  Element link: "+(a.elementLink||"Not assessed")+"\n  Limitation: "+(a.limitations||"Not recorded")).join("\n")||x.elementEvidence||"No linked annex evidence recorded"),"4. ELEMENT-BY-ELEMENT CHAIN OF PROOF\n"+(x.liabilityChain||x.elementEvidence||"Not yet mapped"),"5. INDIVIDUAL RESPONDENT CONNECTION\n"+(rs.map(r=>"- "+r.name+"\n  Act / omission: "+(r.act||"Not specified")+"\n  Official duty: "+(r.duty||"Not specified")+"\n  Knowledge / notice: "+(r.knowledge||"Not specified")+"\n  Participation: "+(r.participation||"Not specified")+"\n  Specific connection / causation: "+(x.individualCausation||"Not yet analyzed")+"\n  Linked facts: "+(facts.filter(f=>(r.factIds||[]).includes(f.id)).map(f=>f.description).join(" | ")||"None linked")+"\n  Linked annexes: "+(annexes.filter(a=>(r.annexIds||[]).includes(a.id)).map(a=>a.label).join(", ")||"None linked")).join("\n")||"No respondent linked to this issue."),"6. APPLICATION / LEGAL ANALYSIS\n"+(x.applicationAnalysis||x.argument||"Not yet developed"),"7. CONTRARY AUTHORITY / DEFENSES\n"+(x.contraryAuthorities||"Not recorded")+"\nHypothetical defense: "+(x.anticipatedDefense||"Not recorded"),"8. UNRESOLVED ELEMENTS / ALTERNATIVE EXPLANATIONS\n"+(x.theoryGaps||x.proofGaps||"Not recorded"),"9. PRECISE FINDING / RELIEF SOUGHT\n"+(x.requestedFinding||x.conclusion||"Not recorded"),"CAUTION: This is a structured working theory based solely on information entered and linked by the user. It does not establish the truth of facts, authenticity or admissibility of documents, satisfaction of legal elements, causation, or individual liability. Verify the current law, evidence rules, and every source."];
+x.caseTheoryDraft=out.join("\n\n");
+renderCaseTheory();
+const b=el("caseTheoryAudit"+i);if(b)b.textContent="Working theory generated from the current case record. Review all links and correct omissions before use.";
+}
+function buildCaseTheory(){
+issues.forEach((x,i)=>buildSingleCaseTheory(i));
+const summary=el("caseTheorySummary");if(summary)summary.innerHTML='<p class="notice">Working theories generated for '+issues.length+' issue(s). These are organizational drafts, not findings of fact or liability. Save the case to retain your entries.</p>';
+}
+function auditSingleCaseTheory(i){
+const x=issues[i];if(!x)return;
+const checks=[["Issue and legal basis identified",!!(x.title||"").trim()&&!!(x.legalBasis||"").trim()],["Required elements stated",!!(x.ruleElements||"").trim()],["Material facts linked",facts.some(f=>(x.factIds||[]).includes(f.id))||facts.some(f=>(f.annexIds||[]).some(id=>(x.annexIds||[]).includes(id)))||!!(x.briefFacts||"").trim()],["Evidence mapped to elements",!!(x.elementEvidence||"").trim()||annexes.some(a=>(x.annexIds||[]).includes(a.id)&&(a.proposition||"").trim()&&(a.elementLink||"").trim())],["Respondent-specific conduct and duty",respondents.some(r=>(x.respondentIds||[]).includes(r.id)&&(r.act||"").trim()&&(r.duty||"").trim())],["Knowledge / participation considered",respondents.some(r=>(x.respondentIds||[]).includes(r.id)&&(r.knowledge||"").trim()&&(r.participation||"").trim())],["Application of law to facts recorded",!!(x.applicationAnalysis||x.argument||"").trim()],["Contrary authority / defenses considered",!!(x.contraryAuthorities||"").trim()||!!(x.anticipatedDefense||"").trim()],["Gaps and alternative explanations identified",!!(x.theoryGaps||x.proofGaps||"").trim()],["Specific finding / relief stated",!!(x.requestedFinding||x.conclusion||"").trim()]];
+const b=el("caseTheoryAudit"+i);if(!b)return;
+b.innerHTML="<strong>Theory coverage — "+checks.filter(c=>c[1]).length+"/"+checks.length+" areas addressed</strong><ul>"+checks.map(c=>"<li>"+(c[1]?"✓ ":"⚠ ")+esc(c[0])+(c[1]?"":" — not yet addressed")+"</li>").join("")+"</ul><p>Coverage is not proof sufficiency. The reviewer must determine whether each element is legally required and actually supported by competent evidence.</p>";
+}
+function auditCaseTheory(){
+issues.forEach((x,i)=>auditSingleCaseTheory(i));
+const summary=el("caseTheorySummary");if(summary)summary.innerHTML='<p class="notice">Coverage checks completed for '+issues.length+' issue(s). Review each issue below. The count measures recorded topics only, not legal sufficiency.</p>';
+}
+function copySingleCaseTheory(i){const x=issues[i];if(!x)return;if(!x.caseTheoryDraft)buildSingleCaseTheory(i);if(x.caseTheoryDraft)copyString(x.caseTheoryDraft);}
+function copyCaseTheory(){
+const drafts=issues.map((x,i)=>"ISSUE "+(i+1)+"\n"+(x.caseTheoryDraft||"Not generated")).join("\n\n==============================\n\n");
+if(!issues.length){alert("Add at least one legal issue first.");return;}
+copyString(drafts);
+}
+
 function buildCaseFindings(){
 const out=[];
 function add(key,phase,severity,title,observation,reason,suggestion){out.push({key,phase,severity,title,observation,reason,suggestion});}
