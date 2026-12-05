@@ -461,6 +461,21 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div><label>Filter by type</label><select id="libraryFilter" onchange="renderLibrary()"><option value="">All authorities</option><option>Supreme Court Decision</option><option>Statute</option><option>Constitutional Provision</option><option>Rule / Regulation</option><option>Administrative Issuance</option><option>Executive Order</option><option>Other Authority</option></select></div>
 </div>
 <div id="libraryList"></div>
+
+<div id="citationIntegrity" class="record">
+<h3>Legal Authority and Citation Integrity Review</h3>
+<p class="small notice">Paste a draft, argument, or selected legal text below. PLDA will identify citation-like references and compare them with your saved Legal Library. This is a screening aid only: it does not retrieve decisions, confirm quotations, determine whether a case remains good law, or establish that an authority is controlling.</p>
+<label>Text to review</label>
+<textarea id="citationReviewText" rows="8" placeholder="Paste the pleading section, argument, or citations you want to check."></textarea>
+<div class="actions">
+<button class="primary" type="button" onclick="runCitationIntegrityReview()">Scan citations</button>
+<button class="secondary" type="button" onclick="copyCitationIntegrityReport()">Copy review report</button>
+<button class="secondary" type="button" onclick="exportCitationIntegrityReport()">Export report (.json)</button>
+</div>
+<div id="citationIntegritySummary" class="notice small">No citation review has been run.</div>
+<div id="citationIntegrityResults"></div>
+<p class="small">A match means only that a similar citation number or title exists in your local library. An unmatched citation is a research lead, not proof that the citation is false. Verify the official text, exact title and number, date, pinpoint, quotation, and subsequent history.</p>
+</div>
 <div id="jurisResearch" class="record">
 <h3>Jurisprudence Research and Case Treatment Workspace</h3>
 <p class="small">Prepare a disciplined research instruction using your issue and saved authorities. This module does not itself search the internet or verify case treatment. Copy the generated brief into a research-capable assistant or use it as your manual research checklist, then verify every result against the linked official text.</p>
@@ -2053,6 +2068,41 @@ const done=checks.filter(c=>v[c[0]]).length;
 return `<div class="authority"><strong>${esc(a.type)}: ${esc(a.title)}</strong><p class="small">${esc(a.number)} ${a.date?"· "+esc(a.date):""} · Saved status: ${esc(a.status||"Not recorded")}</p><p class="small">Tags: ${esc(a.tags||"None")}</p>${a.doctrine?`<p><strong>Doctrine summary:</strong> ${esc(a.doctrine)}</p>`:""}${a.verbatim?`<strong>Verbatim passage</strong><blockquote>${esc(a.verbatim)}</blockquote>`:""}<p class="small">Pinpoint: ${esc(a.pinpoint||"Not specified")} · Source: ${a.source&&/^https?:\/\//i.test(a.source)?`<a href="${esc(a.source)}" target="_blank" rel="noopener">Open source / decision</a>`:esc(a.source||"Not specified")}</p><div class="notice"><strong>Verification record: ${done}/4 checks confirmed</strong><p class="small">These are user-confirmed checks, not automated validation.</p>${checks.map(c=>`<label><input type="checkbox" ${v[c[0]]?"checked":""} onchange="setLibraryVerification('${a.id}','${c[0]}',this.checked)"> ${c[1]}</label>`).join("")}<label>Official source type</label><select onchange="setLibraryVerification('${a.id}','sourceType',this.value)"><option value="">Not specified</option>${["Supreme Court E-Library","Lawphil","Official Gazette","Official agency / government website","Printed official publication","Other source"].map(x=>`<option value="${esc(x)}" ${v.sourceType===x?"selected":""}>${esc(x)}</option>`).join("")}</select><label>Verification date</label><input type="date" value="${esc(v.date||"")}" onchange="setLibraryVerification('${a.id}','date',this.value)"><label>Verification notes / unresolved research gaps</label><textarea rows="2" onchange="setLibraryVerification('${a.id}','notes',this.value)" placeholder="What was checked? What remains unresolved?">${esc(v.notes||"")}</textarea><button class="secondary" onclick="saveLibraryVerification('${a.id}')">Save verification record</button></div>${a.notes?`<p class="small">General notes: ${esc(a.notes)}</p>`:""}<div class="actions"><button class="secondary" onclick="copyLibraryRecord('${a.id}','doctrine')">Copy doctrine</button><button class="secondary" onclick="copyLibraryRecord('${a.id}','verbatim')">Copy verbatim</button><button class="secondary" onclick="insertLibraryIntoCase('${a.id}')">Add to current case</button><button class="danger" onclick="deleteLibraryAuthority('${a.id}')">Delete</button></div></div>`;
 }).join("")||'<p class="small">No matching authorities. Add a record above or change your search.</p>';
 }
+
+let citationIntegrityLast=[];
+function runCitationIntegrityReview(){
+const textValue=val("citationReviewText");
+if(!textValue.trim()){alert("Paste the text to review first.");return;}
+const patterns=[
+{kind:"Supreme Court G.R. No.",re:/\bG\.?\s*R\.?\s*(?:No\.?|Nos\.?)\s*[\d-]+(?:\s*,\s*[\d-]+)*/gi},
+{kind:"Supreme Court A.M. No.",re:/\bA\.?\s*M\.?\s*(?:No\.?|Nos\.?)\s*[\d-]+(?:-[A-Z]+)?/gi},
+{kind:"Republic Act",re:/\bR\.?\s*A\.?\s*(?:No\.?)?\s*\d+(?:-\d+)?/gi},
+{kind:"Presidential Decree",re:/\bP\.?\s*D\.?\s*(?:No\.?)?\s*\d+/gi},
+{kind:"Batas Pambansa",re:/\bB\.?\s*P\.?\s*(?:Blg\.?|No\.?)?\s*\d+/gi},
+{kind:"Executive Order",re:/\bE\.?\s*O\.?\s*(?:No\.?)?\s*\d+/gi},
+{kind:"Administrative Order",re:/\bA\.?\s*O\.?\s*(?:No\.?)?\s*[\d-]+/gi}
+];
+const found=new Map();
+patterns.forEach(p=>{let m;while((m=p.re.exec(textValue))!==null){const raw=m[0].replace(/\s+/g," ").trim();const key=raw.toLowerCase().replace(/[.,]/g,"").replace(/\s+/g," ");if(!found.has(key))found.set(key,{citation:raw,kind:p.kind,position:m.index});}});
+const rows=[...found.values()].map(item=>{
+const normalized=item.citation.toLowerCase().replace(/[.,]/g,"").replace(/\s+/g," ").trim();
+const matches=libraryAuthorities.filter(a=>{
+const n=String(a.number||"").toLowerCase().replace(/[.,]/g,"").replace(/\s+/g," ").trim();
+const title=String(a.title||"").toLowerCase();
+return n&&(n===normalized||n.includes(normalized)||normalized.includes(n))||title.includes(normalized);
+});
+return {...item,matches:matches.map(a=>({title:a.title,number:a.number||"",date:a.date||"",status:a.status||"Not recorded",source:a.source||"",verification:a.verification||{}})),classification:matches.length?"Found in local library — verify record":"Not found in local library — research required"};
+});
+citationIntegrityLast=rows;
+const summary=el("citationIntegritySummary");
+if(summary)summary.textContent="Found "+rows.length+" distinct citation-like reference(s). "+rows.filter(x=>!x.matches.length).length+" not found in the local library. This is not a validity or accuracy determination.";
+const box=el("citationIntegrityResults");
+if(box)box.innerHTML=rows.length?rows.map((r,i)=>'<div class="authority"><strong>'+esc(r.citation)+'</strong><p class="small">'+esc(r.kind)+' · '+esc(r.classification)+'</p>'+(r.matches.length?r.matches.map(m=>'<p class="small">Library record: '+esc(m.title)+' · '+esc(m.number)+' · '+esc(m.date)+' · Saved status: '+esc(m.status)+' · Verification checks: '+["official","quote","pinpoint","history"].filter(k=>m.verification[k]).length+'/4'+(m.source&&/^https?:\/\//i.test(m.source)?' · <a href="'+esc(m.source)+'" target="_blank" rel="noopener">Open saved source</a>':"")+'</p>').join(""):'<p class="small">No matching saved library record. Research the citation from an official source and add it to My Legal Library after review.</p>')+'<p class="small">Text position: '+r.position+'</p></div>').join(""):'<p class="small">No supported citation patterns were detected. This does not mean the text contains no legal authorities.</p>';
+}
+function citationIntegrityReportObject(){return {report:"PLDA_CITATION_INTEGRITY_SCREEN",generated:new Date().toISOString(),disclaimer:"Pattern-based screening and comparison with local library only. No independent verification of existence, accuracy, quotation, pinpoint, current treatment, or applicability.",items:citationIntegrityLast};}
+function copyCitationIntegrityReport(){if(!citationIntegrityLast.length){alert("Run a citation scan first.");return;}copyString(JSON.stringify(citationIntegrityReportObject(),null,2));}
+function exportCitationIntegrityReport(){if(!citationIntegrityLast.length){alert("Run a citation scan first.");return;}downloadBlob(new Blob([JSON.stringify(citationIntegrityReportObject(),null,2)],{type:"application/json"}),"PLDA_Citation_Integrity_Report.json");}
+
 function prepareJurisResearch(){
 const question=val("jrQuestion").trim();
 if(!question){alert("Enter a precise legal research question first.");return;}
