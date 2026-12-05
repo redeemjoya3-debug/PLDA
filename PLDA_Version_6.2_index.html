@@ -1200,37 +1200,43 @@ el("purposeSuggestions").innerHTML="";
 
 function renderAnnexes(){
 const box=el("annexList");
-
 box.innerHTML=annexes.map((a,i)=>{
-const relatedFacts=facts
-.filter(f=>(f.annexIds||[]).includes(a.id))
-.map(f=>"¶ "+(facts.indexOf(f)+1));
-
-const relatedIssues=issues
-.filter(x=>(x.annexIds||[]).includes(a.id))
-.map(x=>"Issue "+(issues.indexOf(x)+1));
-
+const relatedFacts=facts.filter(f=>(f.annexIds||[]).includes(a.id)).map(f=>"¶ "+(facts.indexOf(f)+1));
+const relatedIssues=issues.filter(x=>(x.annexIds||[]).includes(a.id)).map(x=>"Issue "+(issues.indexOf(x)+1));
 const purposes=a.purposes?.length?a.purposes:lines(a.purpose);
-
-return `
-<div class="annex">
-<h3>ANNEX "${esc(a.label)}"</h3>
-<strong>${esc(a.title)}</strong>
-<p class="small">
-Date: ${esc(a.date||"Not specified")} ·
-Source: ${esc(a.source||"Not specified")} ·
-Form: ${esc(a.form||"Not specified")}
-</p>
-<strong class="small">Evidentiary purposes (internal record)</strong>
-<ul>
-${purposes.map(p=>`<li>${esc(p)}</li>`).join("")||"<li>Not yet specified</li>"}
-</ul>
-<p class="refline">Internal related facts: ${esc(relatedFacts.join(", ")||"None linked")}</p>
-<p class="refline">Internal related arguments: ${esc(relatedIssues.join(", ")||"None linked")}</p>
-<button class="secondary" onclick="editAnnex(${i})">Edit</button>
-<button class="danger" onclick="removeAnnex(${i})">Remove</button>
-</div>`;
+const field=(key,label,rows,placeholder)=>'<label>'+label+'</label><textarea data-ak="'+key+'" data-ai="'+i+'" rows="'+rows+'" placeholder="'+esc(placeholder||"")+'">'+esc(a[key]||"")+'</textarea>';
+let h='<div class="annex evidence-card"><h3>ANNEX "'+esc(a.label)+'"</h3><strong>'+esc(a.title)+'</strong><p class="small">Date: '+esc(a.date||"Not specified")+' · Source: '+esc(a.source||"Not specified")+' · Form: '+esc(a.form||"Not specified")+'</p>';
+h+='<strong class="small">Evidentiary purposes (internal record)</strong><ul>'+purposes.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul>';
+h+='<p class="refline">Internal related facts: '+esc(relatedFacts.join(", ")||"None linked")+'</p><p class="refline">Internal related arguments: '+esc(relatedIssues.join(", ")||"None linked")+'</p>';
+h+='<details class="evidence-assessment" open><summary><strong>Evidence Assessment — What does this annex actually establish?</strong></summary><p class="small notice">Assess only what the actual document and its context support. A document’s existence or contents do not automatically prove the truth of every statement in it, its authenticity, admissibility, or the liability of any person.</p>';
+h+=field("proposition","Specific fact / proposition this annex tends to prove",3,"State a precise proposition; avoid conclusions broader than the document supports.");
+h+=field("evidenceNature","Nature of evidence and relevant contents",2,"Official record, correspondence, photograph, permit, inspection report, electronic record, etc. Identify the relevant page / portion.");
+h+=field("elementLink","Legal element / issue supported",2,"Identify the precise element or issue; cite the legal provision or issue number where possible.");
+h+=field("respondentLink","Connection to a particular respondent",2,"Identify what this annex tends to show about the person’s own act, knowledge, participation, or duty.");
+h+=field("authenticity","Authenticity / source / verification",2,"Who issued, signed, certified, kept, captured, or can authenticate it? What verification has been done?");
+h+=field("custody","Original, copy, custody and completeness",2,"Original or copy? Who has custody? Complete document or excerpt? Missing pages or attachments?");
+h+=field("limitations","Limitations / what this annex does NOT prove",3,"Identify ambiguity, hearsay or second-hand statements, missing context, date/location uncertainty, or propositions not established.");
+h+=field("counterEvidence","Contrary evidence / possible explanation",2,"Identify inconsistent records, explanations, qualifications, or other evidence that may weaken the inference.");
+h+=field("followUp","Additional evidence / witness / verification needed",2,"Identify the next document, certification, inspection, testimony, or source needed.");
+h+='<label>Assessment status</label><select data-ak="assessmentStatus" data-ai="'+i+'"><option value="">Not assessed</option>'+["Preliminary review","Source checked","Authenticity verified by user","Needs certification / authentication","Incomplete / excerpt only","Contested","Requires legal review"].map(v=>'<option value="'+v+'" '+(a.assessmentStatus===v?"selected":"")+'>'+v+'</option>').join("")+'</select>';
+h+='<div class="actions"><button type="button" class="secondary" onclick="auditAnnexEvidence('+i+')">Check Evidence Coverage</button><button type="button" class="secondary" onclick="copyAnnexEvidence('+i+')">Copy Evidence Assessment</button></div><div id="annexEvidenceAudit'+i+'" class="small" aria-live="polite"></div></details>';
+h+='<button class="secondary" onclick="editAnnex('+i+')">Edit annex details</button><button class="danger" onclick="removeAnnex('+i+')">Remove</button></div>';return h;
 }).join("")||'<p class="small">No annexes registered.</p>';
+box.querySelectorAll("[data-ak]").forEach(input=>input.addEventListener(input.tagName==="SELECT"?"change":"input",()=>{const a=annexes[Number(input.dataset.ai)];if(a)a[input.dataset.ak]=input.value;}));
+}
+function auditAnnexEvidence(i){
+const a=annexes[i];if(!a)return;
+const checks=[["Specific proposition identified",!!(a.proposition||"").trim()],["Nature and relevant contents described",!!(a.evidenceNature||"").trim()],["Legal element / issue connected",!!(a.elementLink||"").trim()],["Respondent-specific connection considered",!!(a.respondentLink||"").trim()],["Authenticity and source addressed",!!(a.authenticity||"").trim()],["Original / copy / custody / completeness addressed",!!(a.custody||"").trim()],["Limitations and matters not proved stated",!!(a.limitations||"").trim()],["Contrary evidence considered",!!(a.counterEvidence||"").trim()],["Further proof or verification identified",!!(a.followUp||"").trim()],["Assessment status selected",!!(a.assessmentStatus||"").trim()]];
+const box=el("annexEvidenceAudit"+i);if(!box)return;
+box.innerHTML="<strong>Evidence assessment coverage — "+checks.filter(c=>c[1]).length+"/"+checks.length+" areas addressed</strong><ul>"+checks.map(c=>"<li>"+(c[1]?"✓ ":"⚠ ")+esc(c[0])+(c[1]?"":" — not yet addressed")+"</li>").join("")+"</ul><p>This checklist does not determine admissibility, authenticity, probative weight, or whether a legal element is sufficiently proved. Those require examination of the original record, applicable evidence rules, and the complete case context.</p>";
+}
+function copyAnnexEvidence(i){
+const a=annexes[i];if(!a)return;
+const factsLinked=facts.filter(f=>(f.annexIds||[]).includes(a.id));
+const issuesLinked=issues.filter(x=>(x.annexIds||[]).includes(a.id));
+const respondentsLinked=respondents.filter(r=>(r.annexIds||[]).includes(a.id));
+const parts=["ANNEX: "+a.label+" — "+a.title,"DATE / SOURCE / FORM: "+[a.date,a.source,a.form].filter(Boolean).join(" / "),"PROPOSITION TENDED TO BE PROVED: "+(a.proposition||"Not assessed"),"NATURE / RELEVANT CONTENTS: "+(a.evidenceNature||"Not assessed"),"LEGAL ELEMENT / ISSUE: "+(a.elementLink||"Not assessed"),"RESPONDENT CONNECTION: "+(a.respondentLink||"Not assessed"),"AUTHENTICITY / SOURCE: "+(a.authenticity||"Not assessed"),"ORIGINAL / CUSTODY / COMPLETENESS: "+(a.custody||"Not assessed"),"LIMITATIONS / WHAT IT DOES NOT PROVE: "+(a.limitations||"Not assessed"),"CONTRARY EVIDENCE: "+(a.counterEvidence||"Not assessed"),"FURTHER PROOF NEEDED: "+(a.followUp||"Not assessed"),"ASSESSMENT STATUS: "+(a.assessmentStatus||"Not assessed"),"LINKED FACTS:\n"+(factsLinked.map(f=>"- "+f.description).join("\n")||"None"),"LINKED ISSUES:\n"+(issuesLinked.map(x=>"- "+x.title).join("\n")||"None"),"LINKED RESPONDENTS:\n"+(respondentsLinked.map(r=>"- "+r.name).join("\n")||"None")];
+copyString(parts.join("\n\n"));
 }
 
 function editAnnex(i){
