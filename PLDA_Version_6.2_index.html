@@ -559,7 +559,7 @@ function updateSuggestedFormat(){
  if(el("formatTitle"))el("formatTitle").textContent=titles[profile];
  if(el("formatSections"))el("formatSections").innerHTML=sections[profile].map(x=>"<h3>"+esc(x[0])+"</h3><p>"+esc(x[1])+"</p>").join("");
 }
-\nfunction syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
+function syncGuideFromCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(g,val(m[g])));updatePleadingPreview();}
 function syncGuideToCase(){const m={guideOffice:"officeHeading",guideAddress:"officeAddress",guideTitle:"title",guideCaseNumber:"caseNumber",guideComplainant:"complainant",guideFor:"forNature"};Object.keys(m).forEach(g=>setVal(m[g],val(g)));updatePleadingPreview();}
 function updatePleadingPreview(){updateSuggestedFormat();if(!el("previewOffice"))return;el("previewOffice").textContent=val("guideOffice")||"OFFICE / TRIBUNAL";el("previewAddress").textContent=val("guideAddress");el("previewParties").textContent=val("guideComplainant")||"COMPLAINANT / PETITIONER";el("previewCaseNumber").textContent=val("guideCaseNumber")||"________________";el("previewFor").textContent=val("guideFor")||"________________";}
 function uid(){
