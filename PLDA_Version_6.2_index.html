@@ -476,6 +476,18 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 <div id="citationIntegrityResults"></div>
 <p class="small">A match means only that a similar citation number or title exists in your local library. An unmatched citation is a research lead, not proof that the citation is false. Verify the official text, exact title and number, date, pinpoint, quotation, and subsequent history.</p>
 </div>
+<div id="researchGapAnalyzer" class="record">
+<h3>Legal Research Gap and Adverse Authority Analyzer</h3>
+<p class="small notice">A structured challenge workspace. It screens recorded case issues and saved authorities for research gaps, and gives you a place to record contrary authorities and unresolved questions. It does not search the internet, determine whether a case remains good law, or decide legal sufficiency.</p>
+<div class="grid"><div><label>Issue to examine</label><select id="rgaIssue" onchange="loadResearchGapReview()"><option value="">Whole case / all issues</option></select></div><div><label>Research focus</label><select id="rgaFocus"><option value="comprehensive">Comprehensive review</option><option value="elements">Missing elements and proof</option><option value="adverse">Contrary / adverse authority</option><option value="treatment">Subsequent history and current treatment</option><option value="application">Application to facts</option></select></div></div>
+<label>Precise research question</label><textarea id="rgaQuestion" rows="2" placeholder="What legal proposition must be established or tested?"></textarea>
+<label>Known adverse / contrary authorities and competing doctrines</label><textarea id="rgaAdverse" rows="3" placeholder="Record contrary cases, statutory exceptions, distinguishable doctrines, or defenses. Identify citations and source links where available."></textarea>
+<label>Unresolved research questions / missing proof</label><textarea id="rgaUnknowns" rows="3" placeholder="What remains uncertain? Which elements, facts, evidence, dates, procedural rules, or authority treatment need further research?"></textarea>
+<div class="actions"><button type="button" onclick="runResearchGapAnalysis()">Analyze Research Gaps</button><button type="button" class="secondary" onclick="copyResearchGapAnalysis()">Copy Report</button><button type="button" class="secondary" onclick="exportResearchGapAnalysis()">Export JSON</button><button type="button" class="secondary" onclick="saveResearchGapReview()">Save Review</button></div>
+<div id="rgaSummary" class="notice small">Choose an issue or review the whole case, then run the analysis.</div>
+<div id="rgaResults"></div>
+<label>Generated research-gap report</label><textarea id="rgaOutput" rows="12" readonly placeholder="Your structured review will appear here."></textarea>
+</div>
 <div id="jurisResearch" class="record">
 <h3>Jurisprudence Research and Case Treatment Workspace</h3>
 <p class="small">Prepare a disciplined research instruction using your issue and saved authorities. This module does not itself search the internet or verify case treatment. Copy the generated brief into a research-capable assistant or use it as your manual research checklist, then verify every result against the linked official text.</p>
@@ -1055,6 +1067,7 @@ renderCases();
 }
 
 function renderAll(){
+researchGapIssueList();
 renderAIWorkspace();
 renderProjectDetails();
 renderRespondents();
@@ -2136,6 +2149,64 @@ const data={format:"PLDA_MASTER_AUTHORITY_RESEARCH_INVENTORY",version:1,generate
 downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"PLDA_Master_Legal_Research_Inventory.json");
 }
 
+function researchGapIssueList(){
+const sel=el("rgaIssue");if(!sel)return;
+const old=sel.value;sel.innerHTML='<option value="">Whole case / all issues</option>'+issues.map((x,i)=>'<option value="'+i+'">'+esc(x.title||("Issue "+(i+1)))+'</option>').join("");
+if(old!==""&&issues[Number(old)])sel.value=old;
+}
+function researchGapText(i){
+const x=issues[i]||{};
+return [x.title,x.argument,x.legalBasis,x.jurisprudence,x.ruleElements,x.elementEvidence,x.applicationAnalysis,x.contraryAuthorities,x.proofGaps,x.anticipatedDefense,x.rebuttalDraft,x.rebuttalAuthorities,x.theoryOfViolation,x.liabilityChain,x.individualCausation,x.theoryGaps].join(" ").toLowerCase();
+}
+function runResearchGapAnalysis(){
+const chosen=val("rgaIssue"),focus=val("rgaFocus")||"comprehensive",indices=chosen===""?issues.map((x,i)=>i):[Number(chosen)];
+const findings=[],used=indices.map(i=>issues[i]).filter(Boolean);
+if(!used.length)findings.push("No legal issues have been entered. Register the precise issues before evaluating authority coverage.");
+used.forEach((x,n)=>{
+const i=indices[n],name=x.title||("Issue "+(i+1));
+const checks=[
+["Rule / legal elements",x.ruleElements||x.elements,"Identify each element or proposition that the governing law requires."],
+["Evidence supporting each element",x.elementEvidence,"Map each element to admissible, authentic and properly identified evidence."],
+["Application of law to facts",x.applicationAnalysis,"Explain how each recorded fact satisfies or fails each element."],
+["Contrary / adverse authorities",x.contraryAuthorities,"Search for controlling, contrary, limiting and distinguishable authorities; absence of a saved entry is not proof none exist."],
+["Proof gaps",x.proofGaps,"Identify missing documents, witnesses, authentication, custody, corroboration or links to respondents."],
+["Anticipated defense",x.anticipatedDefense,"Test plausible defenses without attributing them to an actual respondent unless pleaded or raised."],
+["Rebuttal and supporting authorities",x.rebuttalDraft||x.rebuttalAuthorities,"Develop a fact-specific response and verify the authority supporting it."],
+["Authority treatment / research status",x.jurisprudence,"Check official text, pinpoint, later treatment, amendments and current applicability."]
+];
+checks.forEach(c=>{if(!String(c[1]||"").trim())findings.push(name+" — "+c[0]+": "+c[2]);});
+});
+const authorities=masterAuthorityRecords();
+const related=authorities.filter(a=>indices.some(i=>{const x=issues[i]||{};const q=[x.title,x.legalBasis,x.jurisprudence].join(" ").toLowerCase();return q&&([a.title,a.number,a.doctrine,a.tags].join(" ").toLowerCase().split(/\W+/).filter(w=>w.length>3).some(w=>q.includes(w)));}));
+const incomplete=related.filter(a=>a.repoKey==="library"&&["official","quote","pinpoint","history"].some(k=>!(a.verification&&a.verification[k])));
+const unverifiedCase=related.filter(a=>a.repoKey==="case");
+if(!authorities.length)findings.push("No saved authorities were found in either repository. Begin with primary sources and record exact citations.");
+if(incomplete.length)findings.push(incomplete.length+" potentially related reusable authority record(s) have incomplete reviewer-confirmed checks. Review official text, quotation, pinpoint and subsequent history.");
+if(unverifiedCase.length)findings.push(unverifiedCase.length+" potentially related current-case authority record(s) have no linked four-part verification record in the reusable library. Verify each independently.");
+const question=val("rgaQuestion").trim(),adverse=val("rgaAdverse").trim(),unknowns=val("rgaUnknowns").trim();
+if(!question)findings.push("No precise research question has been stated. Frame a proposition capable of being answered by a statute, rule or controlling decision.");
+if(!adverse)findings.push("No contrary-authority analysis has been recorded in this review. Research adverse, limiting and distinguishable authorities; do not assume none exist.");
+if(!unknowns)findings.push("No unresolved questions or missing proof have been recorded. State what remains unknown and how it can be verified.");
+const report=["PLDA — LEGAL RESEARCH GAP AND ADVERSE AUTHORITY REVIEW","Case: "+(val("title")||"Not specified"),"Issue scope: "+(chosen===""?"Whole case":(issues[Number(chosen)]?.title||"Selected issue")),"Focus: "+focus,"Research question: "+(question||"Not stated"),"","RECORDED AUTHORITY LEADS",related.map(a=>"- ["+a.repo+"] "+a.type+": "+a.title+" | "+a.number+" | "+(a.status||"Status not recorded")+" | "+(a.source||"No source recorded")).join("\n")||"No potentially related saved authorities identified by the local keyword screen.","","POTENTIAL RESEARCH GAPS",findings.map((x,i)=>(i+1)+". "+x).join("\n")||"No checklist gaps detected. This is not a finding of legal sufficiency.","","ADVERSE / CONTRARY AUTHORITIES RECORDED",adverse||"None recorded — research remains required.","","UNRESOLVED QUESTIONS / PROOF GAPS",unknowns||"None recorded — research remains required.","","MANDATORY HUMAN VERIFICATION","Confirm primary source, exact title and citation, date, pinpoint, quotation, amendments, subsequent history, precedential status, factual comparability, admissibility and evidentiary support. This tool performs local keyword matching and completeness screening only; it does not conduct legal research or certify current law."].join("\n");
+setVal("rgaOutput",report);
+const sum=el("rgaSummary");if(sum)sum.textContent="Potential research gaps identified: "+findings.length+" · Related saved authority leads: "+related.length+" · Incomplete reusable-library verification records: "+incomplete.length+". These are prompts for human research, not legal conclusions.";
+const host=el("rgaResults");if(host)host.innerHTML=findings.map((x,i)=>'<div class="record"><strong>Research gap '+(i+1)+'</strong><p>'+esc(x)+'</p></div>').join("")||'<div class="notice">No missing fields were detected by this limited checklist. Continue adverse-authority and primary-source research.</div>';
+window.pldaLastResearchGap={caseId:currentId,scope:chosen,focus,question,adverse,unknowns,report,created:new Date().toISOString()};
+}
+function saveResearchGapReview(){
+if(!window.pldaLastResearchGap){runResearchGapAnalysis();}
+const r=window.pldaLastResearchGap;if(!r)return;
+try{const key="plda_research_gap_reviews_"+(currentId||"unassigned");const arr=JSON.parse(localStorage.getItem(key)||"[]");arr.push(r);localStorage.setItem(key,JSON.stringify(arr.slice(-50)));alert("Research-gap review saved on this browser for the current case.");}catch(e){alert("Could not save this review. Export the JSON report as a backup.");}
+}
+function loadResearchGapReview(){
+setVal("rgaOutput","");const host=el("rgaResults");if(host)host.innerHTML="";const sum=el("rgaSummary");if(sum)sum.textContent="Issue selection changed. Run the analysis again.";
+}
+function copyResearchGapAnalysis(){const t=val("rgaOutput");if(!t){alert("Run the analysis first.");return;}copyText(t);}
+function exportResearchGapAnalysis(){
+if(!window.pldaLastResearchGap){runResearchGapAnalysis();}
+const r=window.pldaLastResearchGap;if(!r)return;
+downloadBlob(new Blob([JSON.stringify({format:"PLDA_RESEARCH_GAP_REVIEW",version:1,...r,caution:"Local screening only; no online research or legal validation."},null,2)],{type:"application/json"}),"PLDA_Research_Gap_Review.json");
+}
 function getLibrary(){
 try{return JSON.parse(localStorage.getItem(LIBRARY_KEY))||[];}catch(e){return [];}
 }
