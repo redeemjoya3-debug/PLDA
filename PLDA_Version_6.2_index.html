@@ -576,6 +576,13 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </section>
 
 <section id="intelligence" class="panel"><div class="card"><h2>Unified Case Intelligence &amp; Progressive Case File Auditor</h2><div class="notice"><strong>Mentor, not decision-maker.</strong> This review examines information presently recorded in this case. It identifies drafting and record-management concerns; it does not decide credibility, liability or the outcome of a proceeding.</div><p class="small">Run the review after updating facts, respondents, annexes, authorities or arguments. Findings, your assessment and notes are retained in this case.</p><div class="actions"><button class="primary" onclick="runCaseIntelligence()">Run / Update Case Review</button><button class="secondary" onclick="exportCaseAssessmentReport()">Export Case Assessment Report (.docx)</button></div><hr><h3>Case Theory &amp; Theory of Liability Builder</h3><p class="small notice">This workspace organizes the proposed chain from material facts to evidence, legal elements, individual conduct, alleged violation and requested relief. It does not decide that an element is proved or that a respondent is liable. Use only verified legal elements and evidence actually in the record.</p><div class="actions"><button class="primary" type="button" onclick="buildCaseTheory()">Build / Update Case Theory</button><button class="secondary" type="button" onclick="copyCaseTheory()">Copy Case Theory</button><button class="secondary" type="button" onclick="auditCaseTheory()">Check Theory Coverage</button></div>
+<hr><h3>Procedural Rules and Deadline Research Assistant</h3>
+<p class="small notice">This workspace organizes procedural research. It deliberately does not calculate or declare a filing deadline: computation depends on the exact rule, triggering event, service method, excluded days, holidays, suspensions and controlling decisions. Enter the verified rule and have the computation independently checked.</p>
+<div class="grid"><div><label>Forum / tribunal</label><input id="prdForum" placeholder="Name the court, agency or tribunal"></div><div><label>Proceeding / remedy</label><input id="prdProceeding" placeholder="Identify the exact proceeding or remedy"></div><div><label>Governing rule / provision</label><input id="prdRule" placeholder="Rule number, section, statute, circular or issuance"></div><div><label>Official source URL / reference</label><input id="prdSource" placeholder="Official source and specific section"></div><div><label>Triggering event</label><input id="prdTrigger" placeholder="e.g. receipt of decision, service of order"></div><div><label>Date of triggering event</label><input id="prdTriggerDate" type="date"></div><div><label>Period stated in the verified rule</label><input id="prdPeriod" placeholder="Transcribe period exactly; do not guess"></div><div><label>Counting method / rule on computation</label><input id="prdCounting" placeholder="Calendar days, working days, exclusions — cite source"></div><div><label>Service / filing method</label><input id="prdMethod" placeholder="Personal, registered mail, electronic, other"></div><div><label>Holidays, suspensions or special extensions</label><input id="prdExceptions" placeholder="List dates and controlling source"></div></div>
+<label>Procedural steps and required documents</label><textarea id="prdSteps" rows="3" placeholder="List filing, service, proof of service, verification, attachments, fees and other steps with rule citations."></textarea>
+<label>Independent computation / second-review result (optional)</label><textarea id="prdSecondCheck" rows="2" placeholder="Record who checked the computation, method, date and result. Do not treat an unchecked estimate as a deadline."></textarea>
+<div class="actions"><button class="primary" type="button" onclick="buildProceduralResearchPlan()">Build Research and Compliance Plan</button><button class="secondary" type="button" onclick="copyProceduralResearchPlan()">Copy Plan</button><button class="secondary" type="button" onclick="saveProceduralResearchPlan()">Save Plan</button><button class="secondary" type="button" onclick="exportProceduralResearchPlan()">Export JSON</button><button class="secondary" type="button" onclick="clearProceduralResearchPlan()">Clear</button></div>
+<div id="prdSummary" class="notice small">Complete the applicable fields and identify the official rule before relying on any filing period.</div><div id="prdOutput"></div>
 <hr><h3>Procedural &amp; Jurisdictional Compliance Auditor</h3>
 <p class="small notice">A structured issue-spotting checklist. The applicable forum, rules, exceptions and deadlines must be independently verified for the specific proceeding and filing date. A blank field is a research reminder, not proof of noncompliance.</p>
 <div class="grid">
@@ -2534,6 +2541,42 @@ function clearProceduralReview(){
 if(!confirm("Clear the procedural review fields and its latest output?"))return;
 proceduralReview={};clearProceduralReviewFields();
 const o=el("proceduralAuditOutput");if(o)o.innerHTML="";
+}
+function proceduralResearchData(){
+return {forum:val("prdForum"),proceeding:val("prdProceeding"),rule:val("prdRule"),source:val("prdSource"),trigger:val("prdTrigger"),triggerDate:val("prdTriggerDate"),period:val("prdPeriod"),counting:val("prdCounting"),method:val("prdMethod"),exceptions:val("prdExceptions"),steps:val("prdSteps"),secondCheck:val("prdSecondCheck")};
+}
+function buildProceduralResearchPlan(){
+const d=proceduralResearchData(),gaps=[];
+if(!d.forum)gaps.push("Identify the proper forum and its governing procedural rules.");
+if(!d.proceeding)gaps.push("Identify the exact proceeding, remedy or procedural stage.");
+if(!d.rule)gaps.push("Locate the exact rule, section or issuance governing the period and filing requirements.");
+if(!d.source)gaps.push("Record an official source and pinpoint reference; do not rely solely on secondary summaries.");
+if(!d.trigger)gaps.push("Identify the legally operative triggering event.");
+if(!d.triggerDate)gaps.push("Verify the date the triggering event occurred and preserve proof of receipt or service.");
+if(!d.period)gaps.push("Transcribe the applicable period from the verified rule; do not infer it.");
+if(!d.counting)gaps.push("Research the computation rule, including first/last day, weekends, holidays and extensions.");
+if(!d.method)gaps.push("Verify whether the method of service or filing changes the effective date or computation.");
+if(!d.exceptions)gaps.push("Check suspensions, special rules, extensions, holidays and applicable exceptions.");
+if(!d.steps)gaps.push("List all procedural steps, required attachments, verification, service and proof requirements.");
+if(!d.secondCheck)gaps.push("Obtain an independent second computation before relying on a critical deadline.");
+const lines=["PLDA — PROCEDURAL RULES AND DEADLINE RESEARCH PLAN","Forum: "+(d.forum||"Not identified"),"Proceeding: "+(d.proceeding||"Not identified"),"Governing rule: "+(d.rule||"Not identified"),"Official source: "+(d.source||"Not recorded"),"Triggering event: "+(d.trigger||"Not identified"),"Trigger date: "+(d.triggerDate||"Not verified"),"Period stated in rule: "+(d.period||"Not verified"),"Counting method: "+(d.counting||"Not verified"),"Service / filing method: "+(d.method||"Not verified"),"Exceptions / holidays / suspensions: "+(d.exceptions||"Not researched"),"Required steps and documents: "+(d.steps||"Not recorded"),"Independent second check: "+(d.secondCheck||"Not recorded"),"","RESEARCH GAPS"].concat(gaps.map((x,i)=>(i+1)+". "+x),["","MANDATORY CHECKS","1. Confirm the rule was in force on the relevant date and check amendments, transitional provisions and special rules.","2. Confirm the triggering event and date from primary evidence, including actual receipt/service where relevant.","3. Verify how the period is counted, including excluded days, holidays, extensions, suspensions and the last day falling on a non-working day.","4. Check electronic filing/service rules and official filing cut-off times, if applicable.","5. Independently recompute the deadline and preserve the source and calculation record.","6. Verify jurisdiction, standing, exhaustion, verification, service, attachments and any required form separately.","","NO DEADLINE DETERMINATION","This plan does not calculate, certify or recommend a filing date. Do not rely on a deadline until the governing rule, triggering event and computation have been independently verified."]);
+setVal("prdOutput",lines.join("\n"));
+const sum=el("prdSummary");if(sum)sum.textContent="Research gaps identified: "+gaps.length+". No filing deadline has been calculated or validated.";
+window.pldaProceduralResearchPlan={format:"PLDA_PROCEDURAL_RESEARCH_PLAN",version:1,created:new Date().toISOString(),caseId:currentId,data:d,gaps,report:lines.join("\n")};
+}
+function copyProceduralResearchPlan(){if(!window.pldaProceduralResearchPlan)buildProceduralResearchPlan();if(typeof copyString==="function")copyString(val("prdOutput"));}
+function saveProceduralResearchPlan(){
+if(!window.pldaProceduralResearchPlan)buildProceduralResearchPlan();
+try{const key="plda_procedural_research_"+(currentId||"unassigned"),a=JSON.parse(localStorage.getItem(key)||"[]");a.push(window.pldaProceduralResearchPlan);localStorage.setItem(key,JSON.stringify(a.slice(-50)));alert("Procedural research plan saved in this browser for the current case.");}catch(e){alert("Could not save the plan. Export the JSON backup instead.");}
+}
+function exportProceduralResearchPlan(){
+if(!window.pldaProceduralResearchPlan)buildProceduralResearchPlan();
+downloadBlob(new Blob([JSON.stringify(window.pldaProceduralResearchPlan,null,2)],{type:"application/json"}),"PLDA_Procedural_Research_Plan.json");
+}
+function clearProceduralResearchPlan(){
+["prdForum","prdProceeding","prdRule","prdSource","prdTrigger","prdTriggerDate","prdPeriod","prdCounting","prdMethod","prdExceptions","prdSteps","prdSecondCheck","prdOutput"].forEach(id=>setVal(id,""));
+const sum=el("prdSummary");if(sum)sum.textContent="Fields cleared. Identify and verify the governing rule before relying on any filing period.";
+window.pldaProceduralResearchPlan=null;
 }
 function runProceduralAudit(){
 syncProceduralReview();
