@@ -795,6 +795,7 @@ let auditFindings=[],auditHistory=[];
 let chronologyReviews=[];
 let causationReviews=[];
 let witnessReviews=[];
+let analyzerPdfDocuments={};
 let proceduralReview={};
 let contradictionReviews=[];
 let composerDraft="";
@@ -925,7 +926,7 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];witnessReviews=[];
+auditFindings=[];auditHistory=[];proceduralReview={};filingReadiness={};learningJournal=[];contradictionReviews=[];chronologyReviews=[];causationReviews=[];witnessReviews=[];analyzerPdfDocuments={};
 composerDraft="";composerOptions={caption:true,background:true,facts:true,arguments:true,accountability:true,prayer:true,verification:true,annexes:true};
 setVal("composerDraft","");
 draftVersions=[];versionDiffLast=[];
@@ -983,6 +984,7 @@ contradictionReviews,
 chronologyReviews,
 causationReviews,
 witnessReviews,
+analyzerPdfDocuments,
 composerDraft:val("composerDraft"),
 composerOptions,
 draftVersions,
@@ -1067,6 +1069,7 @@ contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReview
 chronologyReviews=Array.isArray(d.chronologyReviews)?d.chronologyReviews:[];
 causationReviews=Array.isArray(d.causationReviews)?d.causationReviews:[];
 witnessReviews=Array.isArray(d.witnessReviews)?d.witnessReviews:[];
+analyzerPdfDocuments=d.analyzerPdfDocuments&&typeof d.analyzerPdfDocuments==="object"?d.analyzerPdfDocuments:{};
 composerDraft=typeof d.composerDraft==="string"?d.composerDraft:"";
 composerOptions={...composerOptions,...(d.composerOptions&&typeof d.composerOptions==="object"?d.composerOptions:{})};
 setVal("composerDraft",composerDraft);
@@ -3624,10 +3627,61 @@ alert("Word export failed. Please try again. "+error.message);
 }
 }
 
+
+function analyzerPdfKey(title,index){return "pdf_"+index+"_"+title.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");}
+function installAnalyzerPdfPanels(){
+const re=/Witness Examination|Evidence and Testimonial Credibility|Issue-Based Argument Builder|Pleading Quality and Legal Argument|Document Synthesizer|Legal Authority and Citation Integrity|Legal Research Gap|Jurisprudence Research and Case Treatment|Unified Case Intelligence|Chronology, Notice|Causation, Damage|Case Theory & Theory|Procedural.*Jurisdictional Compliance Auditor|Filing Readiness|Contradiction, Inconsistency|Testimonial and Source Credibility|Legal Argument Builder|Grammar and Expression Review|Respondent.*Liability.*Matrix|Pleading Assembly and Document Composer/i;
+document.querySelectorAll("h2,h3,h4").forEach((h,index)=>{
+const title=(h.textContent||"").trim();if(!re.test(title))return;const key=analyzerPdfKey(title,index);
+if(h.nextElementSibling&&h.nextElementSibling.dataset&&h.nextElementSibling.dataset.pdfPanel===key)return;
+const html='<details class="filebox pdf-analyzer-panel" data-pdf-panel="'+key+'" style="margin:10px 0 14px"><summary><strong>Upload PDF and synthesize for: '+esc(title)+'</strong></summary><p class="small">Upload one PDF at a time. PLDA extracts selectable text and can attempt OCR on scanned pages. Review all extracted material before relying on it. Save the case to retain extracted text; the original PDF file itself is not stored.</p><label>PDF document</label><input type="file" id="pdfFile_'+key+'" accept=".pdf,application/pdf"><div class="actions"><button type="button" class="primary" data-pdf-action="extract">Extract and Synthesize PDF</button><button type="button" class="secondary" data-pdf-action="copy">Copy Extracted Text</button><button type="button" class="secondary" data-pdf-action="prompt">Prepare AI Review Prompt</button></div><div id="pdfStatus_'+key+'" class="small" aria-live="polite"></div><label>Extracted PDF text (with page references)</label><textarea id="pdfExtract_'+key+'" rows="8" readonly placeholder="Extracted text will appear here."></textarea><label>Structured document synthesis</label><textarea id="pdfSynthesis_'+key+'" rows="9" readonly placeholder="Document profile, detected citations, dates, headings and page extracts will appear here."></textarea><label>AI-assisted synthesis prompt</label><textarea id="pdfPrompt_'+key+'" rows="5" readonly placeholder="Prepare an AI review prompt after extraction."></textarea></details>';
+h.insertAdjacentHTML("afterend",html);const panel=h.nextElementSibling;
+panel.querySelector('[data-pdf-action="extract"]').addEventListener("click",()=>synthesizeAnalyzerPDF(key));
+panel.querySelector('[data-pdf-action="copy"]').addEventListener("click",()=>copyAnalyzerPdfText(key));
+panel.querySelector('[data-pdf-action="prompt"]').addEventListener("click",()=>prepareAnalyzerAIPrompt(key));
+const saved=analyzerPdfDocuments[key];if(saved){el("pdfExtract_"+key).value=saved.extracted||"";el("pdfSynthesis_"+key).value=saved.synthesis||"";el("pdfStatus_"+key).textContent="Saved extraction: "+(saved.filename||"PDF")+" · "+(saved.pages||0)+" page(s).";}
+});
+}
+function loadExternalScript(src,globalName){
+if(window[globalName])return Promise.resolve(window[globalName]);
+return new Promise((resolve,reject)=>{const existing=Array.from(document.scripts).find(x=>x.src===src);if(existing){existing.addEventListener("load",()=>resolve(window[globalName]),{once:true});existing.addEventListener("error",reject,{once:true});return;}const sc=document.createElement("script");sc.src=src;sc.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error("PDF library unavailable: "+globalName));sc.onerror=()=>reject(new Error("Could not load the PDF library. Check your internet connection."));document.head.appendChild(sc);});
+}
+async function synthesizeAnalyzerPDF(key){
+const input=el("pdfFile_"+key),status=el("pdfStatus_"+key),extractBox=el("pdfExtract_"+key),synthBox=el("pdfSynthesis_"+key),file=input&&input.files&&input.files[0];
+if(!file){alert("Choose a PDF file first.");return;}if(file.size>25*1024*1024){alert("PDF exceeds 25 MB. Split or reduce the file first.");return;}if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"){alert("Please select a PDF file.");return;}
+try{
+status.textContent="Loading PDF reader…";const pdfjs=await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;if(pdf.numPages>250){await pdf.destroy();throw new Error("This PDF has "+pdf.numPages+" pages. Split it into files of 250 pages or fewer.");}
+const pages=[],needsOCR=[];let total=0;
+for(let n=1;n<=pdf.numPages;n++){status.textContent="Extracting selectable text: page "+n+" of "+pdf.numPages+"…";const page=await pdf.getPage(n);const tc=await page.getTextContent();const txt=(tc.items||[]).map(x=>x.str||"").join(" ").replace(/[ \t]+/g," ").trim();pages.push({page:n,text:txt});total+=txt.length;if(txt.length<20)needsOCR.push(n);}
+let ocrPages=[];
+if(needsOCR.length&&confirm("Some pages have little or no selectable text ("+needsOCR.length+"). Attempt OCR? OCR may misread names, dates, figures and citations.")){
+const T=await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js","Tesseract");const worker=await T.createWorker("eng");
+try{for(const n of needsOCR.slice(0,30)){status.textContent="OCR processing page "+n+"…";const page=await pdf.getPage(n);const viewport=page.getViewport({scale:1.3});const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;const result=await worker.recognize(canvas);pages[n-1].text=((result.data&&result.data.text)||"").trim();ocrPages.push(n);canvas.width=0;canvas.height=0;}}finally{await worker.terminate();}
+}
+await pdf.destroy();const extracted=pages.map(p=>"--- PAGE "+p.page+" ---\n"+(p.text||"[No extractable text detected on this page.]")).join("\n\n");const full=pages.map(p=>p.text).join("\n");
+const citations=[...new Set(full.match(/\b(?:G\.?\s*R\.?\s*No\.?\s*[A-Z0-9-]+|A\.?\s*M\.?\s*No\.?\s*[A-Z0-9-]+|Republic Act No\.?\s*\d+|R\.?A\.?\s*No\.?\s*\d+|Presidential Decree No\.?\s*\d+|P\.?D\.?\s*No\.?\s*\d+|Executive Order No\.?\s*\d+|Administrative Order No\.?\s*\d+|B\.?P\.?\s*Blg\.?\s*\d+)/gi)||[])];
+const dates=[...new Set(full.match(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}\b|\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/gi)||[])];
+const amounts=[...new Set(full.match(/(?:₱|PHP\s*)\s?[\d,]+(?:\.\d{1,2})?/gi)||[])];
+const lines=full.split(/\n|\r/).map(x=>x.trim()).filter(Boolean);const headings=lines.filter(x=>x.length<110&&(/^(?:[IVXLC]+\.|\d{1,2}\.)\s/.test(x)||(/^[A-Z0-9 ,:;()&'’\-\/]+$/.test(x)&&x.length>8))).slice(0,40);
+const pageProfile=pages.map(p=>"Page "+p.page+": "+(p.text||"[No text]").slice(0,500).replace(/\s+/g," ")+(p.text&&p.text.length>500?"…":""));
+const synthesis=["PLDA — STRUCTURED PDF DOCUMENT SYNTHESIS","File: "+file.name,"Pages: "+pdf.numPages,"File size: "+Math.round(file.size/1024)+" KB","Extraction: selectable text"+(ocrPages.length?" + OCR on pages "+ocrPages.join(", "):""),"Extracted characters: "+full.length,"","DOCUMENT PROFILE","Rule-based document profile only; not an AI-generated legal opinion or verified summary.","","POSSIBLE SECTION HEADINGS",...(headings.length?headings:["No clear headings detected."]),"","DETECTED LEGAL CITATIONS / ISSUANCES",...(citations.length?citations:["No matching citation pattern detected; inspect the original."]),"","DETECTED DATES",...(dates.length?dates:["No matching date pattern detected."]),"","DETECTED CURRENCY FIGURES",...(amounts.length?amounts:["No currency figures detected."]),"","PAGE-BY-PAGE OPENING EXTRACTS",...pageProfile,"","REVIEW WARNINGS","OCR may misread names, dates, figures, quotations and section numbers. Verify every important passage against the original PDF.","Pattern detection does not confirm that a citation exists, is accurately quoted or remains good law.","Tables, columns, footnotes, stamps, signatures, handwriting, images and page layout may not be preserved.","Do not treat detected names, dates, amounts or citations as proven facts."].join("\n");
+const panel=document.querySelector('[data-pdf-panel="'+key+'"]');const title=panel?panel.querySelector("summary").textContent:"PLDA analyzer";
+analyzerPdfDocuments[key]={filename:file.name,pages:pdf.numPages,size:file.size,created:new Date().toISOString(),ocrPages,extracted,synthesis,analyzerTitle:title};extractBox.value=extracted;synthBox.value=synthesis;status.textContent="Completed: "+pdf.numPages+" page(s), "+full.length+" characters extracted; OCR pages: "+ocrPages.length+". Save the case to retain the extraction.";
+}catch(err){status.textContent="PDF processing failed: "+err.message;alert("PDF processing failed: "+err.message);}
+}
+function copyAnalyzerPdfText(key){const d=analyzerPdfDocuments[key];if(!d||!d.extracted){alert("Extract a PDF first.");return;}copyString(d.extracted);}
+function prepareAnalyzerAIPrompt(key){
+const d=analyzerPdfDocuments[key];if(!d||!d.extracted){alert("Extract a PDF first.");return;}
+const prompt="Analyze this document for the PLDA workspace: "+(d.analyzerTitle||"Legal analyzer")+". Treat extracted text as unverified source material. Do not invent facts, quotations, page references, citations, legal provisions or authorities. Distinguish verbatim text from paraphrase. Identify document nature, issuer, date, material statements, propositions, legal references, evidentiary value, limitations, inconsistencies, adverse material, missing information and verification tasks relevant to this analyzer. Flag OCR errors and unclear passages. Provide a structured synthesis, page-reference matrix, relevance, weaknesses, verification tasks and focused questions. Do not silently insert facts or reach a final legal conclusion.\n\nFILE: "+d.filename+"\n\nEXTRACTED TEXT:\n"+d.extracted;
+const box=document.querySelector('[data-pdf-panel="'+key+'"] #pdfPrompt_'+key);if(box)box.value=prompt;copyString(prompt);
+}
+
 /* INITIALIZATION */
 
 renderCases();
 renderAll();
+installAnalyzerPdfPanels();
 updateSuggestedFormat();
 ["guideOffice","guideAddress","guideTitle","guideCaseNumber","guideComplainant","guideFor"].forEach(id=>el(id)?.addEventListener("input",syncGuideToCase));
 ["officeHeading","officeAddress","title","caseNumber","complainant","forNature"].forEach(id=>el(id)?.addEventListener("input",syncGuideFromCase));
