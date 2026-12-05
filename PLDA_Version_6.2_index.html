@@ -567,6 +567,21 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 </div>
 <div class="actions"><button class="primary" type="button" onclick="runProceduralAudit()">Run Procedural Review</button><button class="secondary" type="button" onclick="copyProceduralReview()">Copy Procedural Review</button><button class="secondary" type="button" onclick="clearProceduralReview()">Clear Procedural Review</button></div>
 <div id="proceduralAuditOutput"></div>
+
+<hr><h3>Contradiction, Inconsistency &amp; Credibility Review</h3>
+<p class="small notice">This module records apparent conflicts for human examination. Differences may have innocent explanations, reflect different reference dates, or arise from incomplete records. An inconsistency alone does not establish falsity, dishonesty or lack of credibility.</p>
+<div class="grid">
+<div><label>Source / statement A</label><input id="confSourceA" placeholder="e.g. Affidavit of X, paragraph 4"></div>
+<div><label>Source / statement B</label><input id="confSourceB" placeholder="e.g. Official report, page 2"></div>
+<div><label>Statement / detail A</label><textarea id="confTextA" rows="3" placeholder="Quote accurately or summarize and identify paragraph/page"></textarea></div>
+<div><label>Statement / detail B</label><textarea id="confTextB" rows="3" placeholder="Quote accurately or summarize and identify paragraph/page"></textarea></div>
+<div><label>Nature of apparent inconsistency</label><select id="confType"><option value="Date / chronology">Date / chronology</option><option value="Identity / position">Identity / position</option><option value="Location / boundary">Location / boundary</option><option value="Amount / measurement">Amount / measurement</option><option value="Act / participation">Act / participation</option><option value="Knowledge / notice">Knowledge / notice</option><option value="Documentary conflict">Documentary conflict</option><option value="Other">Other</option></select></div>
+<div><label>Potential significance (not a conclusion)</label><textarea id="confImpact" rows="2" placeholder="What issue, element or factual proposition may be affected?"></textarea></div>
+<div><label>Possible explanation / clarification to investigate</label><textarea id="confExplanation" rows="2" placeholder="Different dates, scope, source, memory, context, correction, or other explanation"></textarea></div>
+<div><label>Further verification / evidence needed</label><textarea id="confFollowup" rows="2" placeholder="Original record, complete file, custodian, metadata, testimony, certified copy, etc."></textarea></div>
+</div>
+<div class="actions"><button class="primary" type="button" onclick="addContradiction()">Add Conflict Record</button><button class="secondary" type="button" onclick="scanDateDiscrepancies()">Scan Linked Document Dates</button><button class="secondary" type="button" onclick="copyContradictionReview()">Copy Review</button></div>
+<div id="contradictionSummary"></div><div id="contradictionList"></div>
 <div id="caseTheorySummary"></div><div id="caseTheoryWorkspace"></div><div id="intelligenceSummary"></div><div id="intelligenceFindings"></div><div id="intelligenceHistory"></div><div class="warning">Automated checks are indicators, not legal conclusions. PLDA cannot independently verify evidence, authenticity, admissibility, current authority, jurisdiction, limitation periods, service, receipt or procedural compliance.</div></div></section>
 <div class="card">
 <h2>Save Your Work</h2>
@@ -598,6 +613,7 @@ const LIBRARY_KEY="plda_legal_authorities_v1";
 let libraryAuthorities=[];
 let auditFindings=[],auditHistory=[];
 let proceduralReview={};
+let contradictionReviews=[];
 
 const fields=[
 "title","caseNumber","forNature","officeHeading","officeAddress","caseType","caseDate","caseStatus","draftMode","formatProfile",
@@ -721,7 +737,8 @@ facts=[];
 respondents=[];
 projectDetails=[];
 laws=[];
-auditFindings=[];auditHistory=[];proceduralReview={};
+auditFindings=[];auditHistory=[];proceduralReview={};contradictionReviews=[];
+clearContradictionForm();
 nextAnnexNumber=1;
 clearProceduralReviewFields();
 aiDraft="";
@@ -767,6 +784,7 @@ laws,
 auditFindings,
 auditHistory,
 proceduralReview,
+contradictionReviews,
 nextAnnexNumber,
 aiDraft:val("aiReturnedDraft"),
 updated:new Date().toISOString(),
@@ -842,7 +860,9 @@ laws=Array.isArray(d.laws)?d.laws:[];
 auditFindings=Array.isArray(d.auditFindings)?d.auditFindings:[];
 auditHistory=Array.isArray(d.auditHistory)?d.auditHistory:[];
 proceduralReview=d.proceduralReview&&typeof d.proceduralReview==="object"?{...d.proceduralReview}:{};
+contradictionReviews=Array.isArray(d.contradictionReviews)?d.contradictionReviews:[];
 renderProceduralReview();
+renderContradictions();
 aiDraft=typeof d.aiDraft==="string"?d.aiDraft:"";
 setVal("aiReturnedDraft",aiDraft);
 setVal("aiPrompt","");
@@ -2197,6 +2217,49 @@ const out=["PROCEDURAL AND JURISDICTIONAL REVIEW"];
 proceduralFields.forEach(k=>out.push("\n"+labels[k]+"\n"+(proceduralReview[k]||"Not recorded")));
 out.push("\n\nCAUTION: This is a user-prepared issue-spotting record, not a legal determination or certification of procedural compliance.");
 if(typeof copyString==="function")copyString(out.join("\n"));
+}
+
+
+function clearContradictionForm(){
+["confSourceA","confSourceB","confTextA","confTextB","confImpact","confExplanation","confFollowup"].forEach(id=>setVal(id,""));
+setVal("confType","Date / chronology");
+}
+function addContradiction(){
+const a=val("confSourceA").trim(),b=val("confSourceB").trim(),ta=val("confTextA").trim(),tb=val("confTextB").trim();
+if(!a||!b||!ta||!tb){alert("Identify both sources and record the relevant statements before adding a conflict.");return;}
+contradictionReviews.push({id:uid(),sourceA:a,sourceB:b,textA:ta,textB:tb,type:val("confType"),impact:val("confImpact"),explanation:val("confExplanation"),followup:val("confFollowup"),status:"Unresolved",origin:"User-recorded",created:new Date().toISOString()});
+clearContradictionForm();renderContradictions();
+}
+function scanDateDiscrepancies(){
+let added=0;
+facts.forEach((f,fi)=>{
+if(!f.docDate||!Array.isArray(f.annexIds))return;
+f.annexIds.forEach(id=>{
+const a=annexes.find(x=>x.id===id);if(!a||!a.date)return;
+const fd=String(f.docDate).trim(),ad=String(a.date).trim();
+if(fd===ad)return;
+const key="date-scan:"+f.id+":"+a.id+":"+fd+":"+ad;
+if(contradictionReviews.some(c=>c.key===key))return;
+contradictionReviews.push({id:uid(),key,sourceA:"Fact paragraph "+(fi+1)+" (recorded document date)",sourceB:'ANNEX "'+(a.label||"")+'" — '+(a.title||"") ,textA:"Document date recorded in fact entry: "+fd,textB:"Date recorded in annex registry: "+ad,type:"Date / chronology",impact:"The date discrepancy may affect chronology or identification of the relied-upon document.",explanation:"The two fields may refer to different dates (for example, event date, issuance date, receipt date, or date of copy). Determine what each date represents.",followup:"Inspect the complete original or certified document and confirm the relevant date and source.",status:"For verification",origin:"Automatic date-field comparison; not a finding of contradiction",created:new Date().toISOString()});added++;
+});
+});
+renderContradictions();
+alert(added?added+" date-field difference(s) added for human verification. These are not established contradictions.":"No new linked document-date differences were detected.");
+}
+function updateContradictionStatus(i,v){if(!contradictionReviews[i])return;contradictionReviews[i].status=v;}
+function removeContradiction(i){if(!confirm("Remove this conflict record?"))return;contradictionReviews.splice(i,1);renderContradictions();}
+function renderContradictions(){
+const list=el("contradictionList"),sum=el("contradictionSummary");if(!list||!sum)return;
+const unresolved=contradictionReviews.filter(c=>!["Explained","Not material"].includes(c.status)).length;
+sum.innerHTML='<div class="record"><strong>'+contradictionReviews.length+' recorded item(s)</strong><p class="small">'+unresolved+' item(s) remain for verification or assessment. Automatic date comparisons are only prompts for review.</p></div>';
+list.innerHTML=contradictionReviews.map((c,i)=>'<div class="record"><div class="toolbar"><strong>'+esc(c.type||"Conflict")+'</strong><span class="small">'+esc(c.origin||"User-recorded")+'</span></div><p><strong>Source A:</strong> '+esc(c.sourceA)+'</p><p>'+esc(c.textA)+'</p><p><strong>Source B:</strong> '+esc(c.sourceB)+'</p><p>'+esc(c.textB)+'</p><p><strong>Potential significance:</strong> '+esc(c.impact||"Not assessed")+'</p><p><strong>Possible explanation:</strong> '+esc(c.explanation||"Not recorded")+'</p><p><strong>Further verification:</strong> '+esc(c.followup||"Not recorded")+'</p><label>Human assessment status</label><select onchange="updateContradictionStatus('+i+',this.value)">'+["Unresolved","For verification","Explained","Not material","Requires further evidence"].map(v=>'<option '+(c.status===v?"selected":"")+'>'+v+'</option>').join("")+'</select><button class="danger" type="button" onclick="removeContradiction('+i+')">Remove record</button></div>').join("")||'<p class="small">No conflict records yet. Add a manual record or scan linked document dates.</p>';
+}
+function copyContradictionReview(){
+if(!contradictionReviews.length){alert("No conflict records to copy.");return;}
+const out=["CONTRADICTION, INCONSISTENCY AND CREDIBILITY REVIEW"];
+contradictionReviews.forEach((c,i)=>out.push("\nITEM "+(i+1)+" — "+(c.type||"Conflict")+"\nSource A: "+c.sourceA+"\nStatement A: "+c.textA+"\nSource B: "+c.sourceB+"\nStatement B: "+c.textB+"\nPotential significance: "+(c.impact||"Not assessed")+"\nPossible explanation: "+(c.explanation||"Not recorded")+"\nFurther verification: "+(c.followup||"Not recorded")+"\nStatus: "+(c.status||"Unresolved")+"\nOrigin: "+(c.origin||"User-recorded")));
+out.push("\nCAUTION: An apparent inconsistency is not, by itself, proof of falsity, dishonesty or lack of credibility. Verify the complete source and context.");
+copyString(out.join("\n"));
 }
 
 function buildCaseFindings(){
