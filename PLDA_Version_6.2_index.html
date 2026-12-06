@@ -2111,6 +2111,7 @@ async function extractAnalyzerPdf(event,section){
 const file=event.target.files&&event.target.files[0];if(!file)return;
 const status=el("pdfStatus_"+section),out=el("pdfText_"+section);
 if(!/\.pdf$/i.test(file.name)){if(status)status.textContent="Please select a PDF.";event.target.value="";return;}
+if(file.size>25*1024*1024){if(status)status.textContent="PDF exceeds the 25 MB per-file limit. Please use a smaller or optimized copy.";event.target.value="";return;}
 if(status)status.textContent="Loading PDF reader and extracting text…";
 try{
 if(!window.pdfjsLib)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
@@ -2118,8 +2119,8 @@ const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloud
 const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
 const pages=[];let chars=0;
 for(let p=1;p<=doc.numPages;p++){const page=await doc.getPage(p),c=await page.getTextContent(),t=c.items.map(x=>x.str||"").join(" ").replace(/[ \t]+/g," ").trim();pages.push("PAGE "+p+"\n"+t);chars+=t.length;}
-const text=pages.join("\n\n");analyzerPdfCache[section]={name:file.name,pages:doc.numPages,text};if(out)out.value=text;
-if(status)status.textContent=chars?"Extracted "+doc.numPages+" page(s), "+chars.toLocaleString()+" characters. Verify quotations and page references against the original PDF.":"No selectable text found; scanned/image-only PDFs require OCR.";
+const fullText=pages.join("\n\n"),truncated=fullText.length>500000,text=truncated?fullText.slice(0,500000)+"\n[EXTRACTION TRUNCATED AT 500,000 CHARACTERS — CONSULT THE ORIGINAL PDF]":fullText;analyzerPdfCache[section]={name:file.name,pages:doc.numPages,text};if(out)out.value=text;
+if(status)status.textContent=chars?(("Extracted "+doc.numPages+" page(s), "+chars.toLocaleString()+" characters.")+(truncated?" Only the first 500,000 characters are available in this workspace.":"")+" Verify quotations and page references against the original PDF."):"No selectable text found; scanned/image-only PDFs require OCR.";
 }catch(e){if(status)status.textContent="PDF extraction failed: "+e.message;}
 event.target.value="";
 }
