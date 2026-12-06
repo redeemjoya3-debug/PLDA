@@ -36,5 +36,16 @@ jobs:
           const missingTabs = [...new Set([...html.matchAll(/showTab\('([^']+)'/g)]
             .map(match => match[1]).filter(id => !sections.has(id)))];
           if (missingTabs.length) throw new Error('Tab targets without sections: ' + missingTabs.join(', '));
-          console.log('Validated ' + scripts.length + ' inline script(s), ' + ids.length + ' unique IDs, and ' + sections.size + ' section targets.');
+          const requiredFunctions = ['extractAnalyzerPdf', 'applyAnalyzerPdf', 'runReliefSufficiency', 'copyReliefSufficiency', 'toggleInfo'];
+          const declaredFunctions = new Set([...html.matchAll(/function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)].map(match => match[1]));
+          const missingFunctions = requiredFunctions.filter(name => !declaredFunctions.has(name));
+          if (missingFunctions.length) throw new Error('Missing required analyzer functions: ' + missingFunctions.join(', '));
+          const pdfSections = ['facts', 'annexes', 'issues', 'theory', 'relief', 'ai', 'writing', 'reedit', 'synth', 'audit', 'intelligence'];
+          const missingPdfControls = pdfSections.filter(id => !html.includes('id="pdf_' + id + '"'));
+          if (missingPdfControls.length) throw new Error('Missing PDF upload controls: ' + missingPdfControls.join(', '));
+          if (!html.includes('new Table({width:{size:100,type:WidthType.PERCENTAGE}')) throw new Error('Two-column Word caption table not found.');
+          if (!html.includes('head("VI. PRAYER");\\nbody(val("reliefs"));')) throw new Error('Prayer section output hook not found.');
+          if (!html.includes('body(caseTheory.draft||caseTheoryText())') || !html.includes('body(reliefAnalysis.output||reliefSufficiencyText())')) throw new Error('Analyzer output is not integrated into Word export.');
+          if ([...html.matchAll(/onclick="toggleInfo\\('/g)].length < 17) throw new Error('Contextual information buttons are missing from one or more interfaces.');
+          console.log('Validated ' + scripts.length + ' inline script(s), ' + ids.length + ' unique IDs, ' + sections.size + ' section targets, ' + pdfSections.length + ' PDF analyzers, Word export hooks and information buttons.');
           NODE
